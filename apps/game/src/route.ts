@@ -5,7 +5,7 @@ export const STORY_SCENES = 3;
 export type Route =
   | { readonly screen: 'home' | 'levels' | 'about' }
   | { readonly screen: 'story'; readonly scene: number }
-  | { readonly screen: 'level'; readonly id: string };
+  | { readonly screen: 'level' | 'replay'; readonly id: string };
 
 /** Addresses live after the `#`, so they work on any host and without a connection. */
 export const addressOf = {
@@ -14,13 +14,15 @@ export const addressOf = {
   about: '#about',
   story: (scene: number) => `#story-${scene}`,
   level: (id: string) => `#level-${id}`,
+  /** The same level with the light on. */
+  replay: (id: string) => `#replay-${id}`,
 };
 
 /** Reads an address. An unknown one leads home. */
 export function parseRoute(hash: string): Route {
   const [, screen, detail = ''] = /^#([a-z]+)(?:-(.*))?$/.exec(hash) ?? [];
   if (screen === 'levels' || screen === 'about') return { screen };
-  if (screen === 'level') return { screen, id: detail };
+  if (screen === 'level' || screen === 'replay') return { screen, id: detail };
   if (screen === 'story') {
     const scene = Number(detail);
     const exists = Number.isInteger(scene) && scene >= 1 && scene <= STORY_SCENES;

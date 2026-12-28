@@ -1,4 +1,5 @@
 import type { Color, Shape } from '@game/engine';
+import type { StepEvent } from '@game/world3d';
 
 const SHAPES: Partial<Record<Shape, string>> = {
   circle: 'rond',
@@ -81,7 +82,7 @@ export const texts = {
     creditsText: [
       'Jeu original d’Olivier Georgeon, avec Michel Chourot, Jonathan Morgan, Jianyong Xue et Sergey Yarushev.',
       'Projet repris par Florian THOLIN, qui lui a donné une nouvelle version web et refait une beauté.',
-      'Code du jeu sous licence MIT. Police Fredoka, sous licence SIL Open Font License 1.1. Interface construite avec React, sous licence MIT.',
+      'Code du jeu sous licence MIT. Police Fredoka, sous licence SIL Open Font License 1.1. Interface construite avec React et monde en 3D avec three.js, sous licence MIT.',
     ],
     original: 'Voir l’application d’origine',
     code: 'Voir le code du jeu',
@@ -114,12 +115,66 @@ export const texts = {
   suggested: 'bille proposée',
   present: 'Revenir au présent',
   reaction: { pleasant: 'Il adore !', neutral: 'Bof…', unpleasant: 'Aïe !' },
+  /** How a sentence calls a command. */
+  commandName: (position: number, shape: Shape | undefined) => {
+    const name = shape && SHAPES[shape];
+    return name ? `le ${name}` : `la commande ${position}`;
+  },
   waiting: 'Little AI attend ton premier geste.',
   announce: (move: number, shape: string, color: string, reaction: string, score: number) =>
     `Coup ${move} : ${shape}, ${color}. ${reaction} Score ${score}.`,
   won: 'Little AI est heureux !',
   wonIn: (id: string, moves: number) => `Niveau ${id} réussi en ${moves} coups.`,
   lastLevel: 'Tu as terminé tous les niveaux disponibles pour l’instant.',
+  lightOn: 'Allumer la lumière',
+  lightOff: 'Éteindre la lumière',
+  replay: {
+    start: 'La lumière est allumée. Touche une commande pour voir ce qu’elle fait vraiment.',
+    explanation: 'Explication',
+    picture: 'Le robot et son monde',
+    loading: 'La lumière s’allume…',
+    none: 'Pas de 3D ici : voici le monde en dessin.',
+    robotView: 'Vue du robot',
+    turnLeft: 'Tourner vers la gauche',
+    turnRight: 'Tourner vers la droite',
+    understood: 'J’ai compris',
+    left: (names: readonly string[]) =>
+      `À essayer encore : ${new Intl.ListFormat('fr').format(names)}.`,
+    events: {
+      pushAhead: 'Il avance et pousse la tuile ronde. C’est tout doux.',
+      pushBehind: 'Il recule contre la tuile plate. Elle ne lui fait rien.',
+      pushFacing: 'Il avance vers la tuile qu’il regarde. Il aime ça.',
+      pushBackwards: 'Il recule sans regarder et se cogne à la tuile.',
+      turnAround: 'Il se retourne, sans rien toucher.',
+      pressRaised: 'Il saute sur la tuile levée. Elle s’enfonce, et l’autre se lève.',
+      pressLowered: 'Il saute sur la tuile déjà enfoncée. C’est dur !',
+      vanish: 'Il fait un grand saut, et les tuiles disparaissent.',
+      arrive: 'Il change de côté. Le trajet le fatigue.',
+      firstPush: 'Il pousse la tuile ronde. Quel délice ! Elle s’aplatit.',
+      nextPush: 'Il pousse encore la même tuile. Elle est plate, il se cogne.',
+      touchRound: 'Il touche la tuile sans la changer. Il sent la face ronde.',
+      touchFlat: 'Il touche la tuile sans la changer. Il sent la face plate.',
+      eatRound: 'Il mange la tuile du côté rond. C’est délicieux !',
+      eatFlat: 'Il mange la tuile du côté plat. C’est très mauvais !',
+      flipToRound: 'Il retourne la tuile. La face ronde est devant lui.',
+      flipToFlat: 'Il retourne la tuile. La face plate est devant lui.',
+    } satisfies Record<StepEvent, string>,
+    /** What the whole level was about, once every command has been tried. */
+    worlds: {
+      '0': (name) =>
+        `Une tuile ronde devant, une tuile plate derrière : ${name('forward')} le fait avancer, ${name('backward')} le fait reculer.`,
+      '1': (name) =>
+        `Une tuile de chaque côté : ${name('goLeft')} le mène à gauche, ${name('goRight')} à droite. Il aime aller là où il regarde, et ${name('turnAround')} le retourne.`,
+      '2': (name) =>
+        `Deux tuiles liées : quand l’une s’enfonce, l’autre se lève. Il faut alterner ${name('leftTile')} et ${name('rightTile')}.`,
+      '3': (name) =>
+        `Deux tuiles liées, qu’il faut alterner : ${name('leftTile')} et ${name('rightTile')}. Après un saut, avec ${name('jump')}, les deux sont de nouveau levées.`,
+      '4': (name) =>
+        `Une tuile de chaque côté : ${name('goLeft')} pour la gauche, ${name('goRight')} pour la droite. Chacune n’est bonne qu’une fois, puis elle se regonfle quand il part. Il faut accepter le trajet.`,
+      '5': (name) =>
+        `Une tuile à deux faces : ${name('touch')} la touche, ${name('eat')} la mange, ${name('flip')} la retourne. Toucher d’abord évite les mauvaises surprises.`,
+    } as Readonly<Record<string, (name: (command: string) => string) => string>>,
+  },
   next: 'Niveau suivant',
   stay: 'Continuer ici',
   lookHelp:

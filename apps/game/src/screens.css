@@ -21,7 +21,7 @@
   grid-column: 1;
 }
 
-.scene .face {
+.scene .robot-picture {
   max-height: 80dvh;
 }
 
@@ -306,7 +306,7 @@
     max-height: 44dvh;
   }
 
-  .scene .face,
+  .scene .robot-picture,
   .pair svg {
     max-height: 44dvh;
   }

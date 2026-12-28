@@ -1,0 +1,212 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const told = (page: Page) => page.getByTestId('told');
+const world = (page: Page) => page.getByRole('img', { name: 'Le robot et son monde' });
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const command = (page: Page, name: RegExp) => page.getByRole('button', { name });
+
+/** A browser where levels 0 to 5 have already been won. */
+async function open(page: Page, id: string) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('little-ai')) return;
+    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6 };
+    localStorage.setItem(
+      'little-ai',
+      JSON.stringify({ version: 1, won, looks: {}, game: null, sound: false }),
+    );
+  });
+  await page.goto(`/#replay-${id}`);
+  await expect(page.getByRole('heading', { name: `Niveau ${id}` })).toBeVisible();
+}
+
+const without3d = (page: Page) =>
+  page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+
+/** Some test machines have no 3D: the game must then show its drawing. */
+const has3d = (page: Page) =>
+  page.evaluate(() => document.createElement('canvas').getContext('webgl2') !== null);
+
+test('the first win turns the light on, and understanding leads to the next level', async ({
+  page,
+}) => {
+  const files: string[] = [];
+  page.on('request', (request) => files.push(request.url()));
+  await page.goto('/#level-0');
+  await expect(link(page, 'Allumer la lumière')).toBeHidden();
+  for (let i = 0; i < 10; i++) await command(page, /^Commande \d, rond/).click();
+  expect(files.filter((url) => url.includes('replay3d'))).toEqual([]);
+
+  await page
+    .getByRole('region', { name: 'Little AI est heureux !' })
+    .getByRole('link', { name: 'Allumer la lumière' })
+    .click();
+  await expect(page).toHaveURL(/#replay-0$/);
+  await expect(told(page)).toContainText('La lumière est allumée.');
+  await expect(command(page, /^J’ai compris/)).toBeDisabled();
+  await expect(
+    page.getByText(/^À essayer encore : le (rond et le carré|carré et le rond)\.$/),
+  ).toBeVisible();
+  expect(files.filter((url) => url.includes('replay3d')).length).toBeGreaterThan(0);
+
+  await command(page, /^Commande \d, rond/).click();
+  await expect(told(page)).toHaveText('Il avance et pousse la tuile ronde. C’est tout doux.');
+  await expect(page.getByText('À essayer encore : le carré.')).toBeVisible();
+  await command(page, /^Commande \d, carré/).click();
+  await expect(told(page)).toHaveText('Il recule contre la tuile plate. Elle ne lui fait rien.');
+  await expect(page.getByText('Une tuile ronde devant, une tuile plate derrière')).toBeVisible();
+  // It is the same game: the replay adds beads to the thread.
+  await expect(page.getByRole('button', { name: /^Bille / })).toHaveCount(12);
+
+  await link(page, 'J’ai compris').click();
+  await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
+  await expect(link(page, 'Éteindre la lumière')).toBeHidden();
+});
+
+test('the light stays off before the win', async ({ page }) => {
+  await page.goto('/#replay-0');
+  await expect(page.getByRole('heading', { name: 'Niveau 0' })).toBeVisible();
+  await expect(world(page)).toBeHidden();
+  await expect(link(page, 'Éteindre la lumière')).toBeHidden();
+});
+
+test('the back button turns the light off and keeps the game', async ({ page }) => {
+  await open(page, '2');
+  await page.goto('/#level-2');
+  await page.keyboard.press('Digit1');
+  await link(page, 'Allumer la lumière').click();
+  await page.keyboard.press('Digit1');
+  // The world goes on from where it was: this tile was already lowered.
+  await expect(told(page)).toContainText('déjà enfoncée');
+  await page.goBack();
+  await expect(world(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Bille / })).toHaveCount(2);
+});
+
+test('the replay can be used with the keyboard only', async ({ page }) => {
+  await open(page, '5');
+  await expect(page.getByRole('heading', { name: 'Niveau 5' })).toBeVisible();
+  for (const key of ['Digit1', 'Digit2', 'Digit3']) await page.keyboard.press(key);
+  await expect(told(page)).toContainText('la tuile');
+  await page.getByRole('region', { name: 'Explication' }).focus();
+  await link(page, 'J’ai compris').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Tous les niveaux' })).toBeFocused();
+});
+
+test('the 3D world moves, turns and can be seen by the robot', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '1');
+  test.skip(!(await has3d(page)), 'This machine has no 3D. The drawing is tested below.');
+  const canvas = page.locator('.world canvas');
+  await expect(canvas).toBeVisible();
+  let before = await canvas.screenshot();
+  const changes = async (action: () => Promise<unknown>) => {
+    await action();
+    await expect(async () => {
+      expect((await canvas.screenshot()).equals(before)).toBe(false);
+    }).toPass();
+    before = await canvas.screenshot();
+  };
+  await changes(() => page.keyboard.press('Digit1'));
+  await changes(() => page.getByRole('button', { name: 'Tourner vers la gauche' }).click());
+  await changes(async () => {
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('The world is not displayed');
+    await page.mouse.move(box.x + 100, box.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 200, box.y + 60, { steps: 4 });
+    await page.mouse.up();
+  });
+  await changes(() => page.getByRole('button', { name: 'Vue du robot' }).click());
+  await expect(page.getByRole('button', { name: 'Vue du robot' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('a move is animated, not only shown once it is over', async ({ page }) => {
+  await open(page, '1');
+  test.skip(!(await has3d(page)), 'This machine has no 3D.');
+  const canvas = page.locator('.world canvas');
+  await expect(canvas).toBeVisible();
+  const steps = [await canvas.screenshot()];
+  await page.keyboard.press('Digit1');
+  // An animation gives several different pictures. A jump to the result gives only one more.
+  await expect(async () => {
+    const picture = await canvas.screenshot();
+    if (!steps.some((step) => step.equals(picture))) steps.push(picture);
+    expect(steps.length).toBeGreaterThan(3);
+  }).toPass({ intervals: [0], timeout: 4000 });
+});
+
+test('without 3D, a drawing shows the world and nothing is blocked', async ({ page }) => {
+  await without3d(page);
+  await open(page, '0');
+  await expect(page.getByText('Pas de 3D ici')).toBeVisible();
+  const tiles = world(page).locator('.slab');
+  await expect(tiles).toHaveCount(0);
+  await command(page, /^Commande \d, rond/).click();
+  await expect(tiles).toHaveCount(1);
+  await command(page, /^Commande \d, carré/).click();
+  await expect(tiles).toHaveCount(2);
+  await link(page, 'J’ai compris').click();
+  await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
+});
+
+test('the drawing takes over when the 3D cannot be downloaded or stops', async ({ page }) => {
+  await page.route(/replay3d/, (route) => route.abort());
+  await open(page, '0');
+  await expect(page.getByText('Pas de 3D ici')).toBeVisible();
+  await page.unroute(/replay3d/);
+
+  await page.reload();
+  test.skip(!(await has3d(page)), 'This machine has no 3D.');
+  const canvas = page.locator('.world canvas');
+  await expect(canvas).toBeVisible();
+  await canvas.evaluate((element) => element.dispatchEvent(new Event('webglcontextlost')));
+  await expect(page.getByText('Pas de 3D ici')).toBeVisible();
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+  [844, 390],
+  [1280, 720],
+] as const) {
+  for (const drawn of [false, true]) {
+    test(`the ${drawn ? 'drawing' : 'replay'} fits in ${width} by ${height}, without accessibility defect`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (drawn) await without3d(page);
+      await open(page, '5');
+      const check = async () => {
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(violations).toEqual([]);
+      };
+      await expect(page.getByText('La lumière s’allume…')).toBeHidden();
+      await check();
+      for (const key of ['Digit1', 'Digit2', 'Digit3']) await page.keyboard.press(key);
+      await check();
+      // A real click fails if something covers the link.
+      await link(page, 'J’ai compris').click({ trial: true });
+      await expect(link(page, 'J’ai compris')).toBeInViewport({ ratio: 1 });
+      await expect(command(page, /^Commande 3/)).toBeInViewport({ ratio: 1 });
+      const text = await page.getByRole('region', { name: 'Explication' }).boundingBox();
+      const box = await world(page).boundingBox();
+      if (width < 760) expect(box?.y).toBeGreaterThanOrEqual((text?.y ?? 0) + (text?.height ?? 0));
+      expect(text?.height).toBeGreaterThan(40);
+      expect(box?.height).toBeGreaterThan(80);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBe(0);
+    });
+  }
+}
