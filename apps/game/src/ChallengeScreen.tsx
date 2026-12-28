@@ -2,7 +2,8 @@ import { drawChallenge, type Game, type Level, placeCommands, type Question } fr
 import { LEVELS } from '@game/levels';
 import { nextStep, openStage } from '@game/world3d';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cry } from './cry';
+import { cryOf } from './cries';
+import { playCry } from './cry';
 import { colorOf, distinctLook, startingLook } from './look';
 import { moodOf } from './mood';
 import { BeadPicture, CommandPicture } from './Pictures';
@@ -59,7 +60,7 @@ export function ChallengeScreen({ level, save }: Props) {
       updateSave((saved) => withChallenge(saved, level, total));
     }
     const last = revealed(asked).at(-1);
-    if (last && save.sound) cry(level.commands.indexOf(last.command), last.points, save.volume);
+    if (last && save.sound) playCry(cryOf(level, last), save.volume);
   }
 
   function goOn() {

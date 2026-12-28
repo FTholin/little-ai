@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { cry } from './cry';
+import { SAMPLE_CRY } from './cries';
+import { playCry } from './cry';
 import { Dialog } from './Dialog';
 import { SavedData } from './SavedData';
 import { MAX_VOLUME, type Save } from './save';
@@ -43,7 +44,7 @@ export function SettingsDialog({ save, kept, calm, onReplaced, onClose }: Props)
             const chosen = target.valueAsNumber;
             change({ volume: chosen });
             // The player hears what they choose.
-            cry(0, 1, chosen);
+            playCry(SAMPLE_CRY, chosen);
           }}
         />
       </div>
