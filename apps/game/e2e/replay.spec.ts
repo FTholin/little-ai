@@ -129,18 +129,25 @@ test('the 3D world moves, turns and can be seen by the robot', async ({ page }) 
 });
 
 test('a move is animated, not only shown once it is over', async ({ page }) => {
+  // Counts the pictures drawn: comparing screenshots would be too slow on a small machine.
+  await page.addInitScript(() => {
+    const { clear } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.clear = function (mask) {
+      document.documentElement.dataset.pictures = String(pictures++);
+      clear.call(this, mask);
+    };
+    let pictures = 1;
+  });
   await open(page, '1');
   test.skip(!(await has3d(page)), 'This machine has no 3D.');
-  const canvas = page.locator('.world canvas');
-  await expect(canvas).toBeVisible();
-  const steps = [await canvas.screenshot()];
+  await expect(page.locator('.world canvas')).toBeVisible();
+  const pictures = () => page.evaluate(() => Number(document.documentElement.dataset.pictures));
+  await expect.poll(pictures).toBeGreaterThan(0);
+  const before = await pictures();
   await page.keyboard.press('Digit1');
-  // An animation gives several different pictures. A jump to the result gives only one more.
-  await expect(async () => {
-    const picture = await canvas.screenshot();
-    if (!steps.some((step) => step.equals(picture))) steps.push(picture);
-    expect(steps.length).toBeGreaterThan(3);
-  }).toPass({ intervals: [0], timeout: 4000 });
+  await expect(told(page)).not.toContainText('La lumière est allumée.');
+  // An animation draws many pictures. Jumping to the result draws one or two, and a blink two more.
+  await expect.poll(pictures, { timeout: 3000 }).toBeGreaterThan(before + 6);
 });
 
 test('without 3D, a drawing shows the world and nothing is blocked', async ({ page }) => {
