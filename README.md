@@ -1,0 +1,24 @@
+# Little AI
+
+A web game about learning a world you cannot see. It is a new version of [Olivier Georgeon's iOS app](https://github.com/OlivierGeorgeon/IOS-AImergence).
+
+The project is just starting: the quality checks and the rules of levels 0 to 5 are in place, the game screens are not there yet. The game is in French first.
+
+## Getting started
+
+You need Node 26 and pnpm 12.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+`pnpm check` runs the CI checks. The first time, install the browsers with `pnpm exec playwright install`.
+
+## Read next
+
+- [Rules of the 23 levels](docs/rules.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
+- [Credits](CREDITS.md)
+- [Technical decisions](docs/decisions)

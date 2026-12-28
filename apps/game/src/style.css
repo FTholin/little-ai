@@ -1,0 +1,18 @@
+:root {
+  color-scheme: dark;
+  background: #2b1832;
+  color: #fff5ea;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  padding: 1.5rem;
+  text-align: center;
+}

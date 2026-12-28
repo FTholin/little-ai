@@ -1,0 +1,237 @@
+import { type Level, movesToWin, playSequence, score } from '@game/engine';
+import { LEVELS, level0, level1, level2, level3, level4, level5 } from '@game/levels';
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+/** Plays the sequence and returns result and points pairs, which are easy to compare. */
+function play<S, C extends string, R extends string>(level: Level<S, C, R>, sequence: C[]) {
+  return playSequence(level, sequence).map(({ result, points }) => [result, points]);
+}
+
+const repeat = <T>(pattern: T[], times: number): T[] => Array(times).fill(pattern).flat();
+
+/** Explores every possible sequence, move by move, until the first win. */
+function minimumMoves(level: Level, limit = 30): number | null {
+  let positions = [{ state: level.start, points: [] as number[] }];
+  for (let moves = 1; moves <= limit; moves++) {
+    const following = new Map<string, (typeof positions)[number]>();
+    for (const { state, points } of positions) {
+      for (const command of level.commands) {
+        const effect = level.play(state, command);
+        const position = { state: effect.state, points: [...points, effect.points].slice(-10) };
+        if (score(position.points) >= 10) return moves;
+        following.set(JSON.stringify(position), position);
+      }
+    }
+    positions = [...following.values()];
+  }
+  return null;
+}
+
+describe('level 0', () => {
+  it('always rewards the same command', () => {
+    expect(play(level0, ['forward', 'backward', 'forward', 'forward'])).toEqual([
+      ['pleasant', 1],
+      ['neutral', 0],
+      ['pleasant', 1],
+      ['pleasant', 1],
+    ]);
+  });
+});
+
+describe('level 1', () => {
+  it('starts facing left', () => {
+    expect(play(level1, ['goLeft', 'goRight'])).toEqual([
+      ['pleasant', 1],
+      ['unpleasant', -1],
+    ]);
+  });
+
+  it('swaps the points when the robot turns around, then restores them', () => {
+    expect(play(level1, ['turnAround', 'goLeft', 'goRight', 'turnAround', 'goLeft'])).toEqual([
+      ['neutral', 0],
+      ['unpleasant', -1],
+      ['pleasant', 1],
+      ['neutral', 0],
+      ['pleasant', 1],
+    ]);
+  });
+});
+
+describe('level 2', () => {
+  it.each(level2.commands)('rewards the first move, even with %s', (command) => {
+    expect(play(level2, [command])).toEqual([['pleasant', 1]]);
+  });
+
+  it('rewards change and punishes repetition', () => {
+    expect(play(level2, ['leftTile', 'leftTile', 'leftTile', 'rightTile', 'leftTile'])).toEqual([
+      ['pleasant', 1],
+      ['unpleasant', -1],
+      ['unpleasant', -1],
+      ['pleasant', 1],
+      ['pleasant', 1],
+    ]);
+  });
+});
+
+describe('level 3', () => {
+  it('keeps the rule of level 2 between the two tiles', () => {
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...level2.commands)), (sequence) => {
+        expect(play(level3, sequence)).toEqual(play(level2, sequence));
+      }),
+    );
+  });
+
+  it('counts the jump as the previous command, always worth zero', () => {
+    expect(play(level3, ['jump', 'jump', 'leftTile', 'jump', 'leftTile', 'leftTile'])).toEqual([
+      ['neutral', 0],
+      ['neutral', 0],
+      ['pleasant', 1],
+      ['neutral', 0],
+      ['pleasant', 1],
+      ['unpleasant', -1],
+    ]);
+  });
+});
+
+describe('level 4', () => {
+  it('only rewards the first repetition', () => {
+    expect(play(level4, [...repeat(['goLeft' as const], 5), 'goRight', 'goRight'])).toEqual([
+      ['unpleasant', -1],
+      ['pleasant', 3],
+      ['unpleasant', -1],
+      ['unpleasant', -1],
+      ['unpleasant', -1],
+      ['unpleasant', -1],
+      ['pleasant', 3],
+    ]);
+  });
+
+  it('punishes alternation', () => {
+    const points = play(level4, repeat(['goLeft', 'goRight'], 5));
+    expect(points).toEqual(Array(10).fill(['unpleasant', -1]));
+  });
+});
+
+describe('level 5', () => {
+  it('shows the touched side without changing it', () => {
+    expect(play(level5, ['touch', 'touch', 'flip', 'touch'])).toEqual([
+      ['bad', 0],
+      ['bad', 0],
+      ['good', -1],
+      ['good', 0],
+    ]);
+  });
+
+  it('presents alternating tiles when the robot eats', () => {
+    expect(play(level5, ['eat', 'eat', 'eat', 'eat'])).toEqual([
+      ['bad', -10],
+      ['good', 3],
+      ['bad', -10],
+      ['good', 3],
+    ]);
+  });
+
+  it('flips the current tile, not the next one', () => {
+    expect(play(level5, ['flip', 'eat', 'touch', 'flip', 'flip'])).toEqual([
+      ['good', -1],
+      ['good', 3],
+      ['good', 0],
+      ['bad', -1],
+      ['good', -1],
+    ]);
+  });
+});
+
+describe('minimum moves to win', () => {
+  const win = <S, C extends string, R extends string>(level: Level<S, C, R>, sequence: C[]) =>
+    movesToWin(playSequence(level, sequence).map(({ points }) => points));
+
+  it('is reached by a known sequence', () => {
+    expect(win(level0, repeat(['forward'], 10))).toBe(10);
+    expect(win(level1, repeat(['goLeft'], 10))).toBe(10);
+    expect(win(level2, repeat(['leftTile', 'rightTile'], 5))).toBe(10);
+    expect(win(level3, repeat(['leftTile', 'rightTile'], 5))).toBe(10);
+    const pairs = ['goLeft', 'goLeft', 'goRight', 'goRight'] as const;
+    expect(win(level4, repeat([...pairs], 3))).toBe(10);
+    const observe = ['flip', 'eat', 'eat'] as const;
+    expect(win(level5, repeat([...observe], 2))).toBe(6);
+  });
+
+  // "Minimum" column of docs/rules.md.
+  it.each([
+    [level0, 10],
+    [level1, 10],
+    [level2, 10],
+    [level3, 10],
+    [level4, 10],
+    [level5, 6],
+  ] as [Level, number][])('cannot be beaten, case %#', (level, minimum) => {
+    expect(minimumMoves(level)).toBe(minimum);
+  });
+});
+
+describe('presentation', () => {
+  // "Start" column and thread length of docs/rules.md.
+  it('follows the table of rules', () => {
+    expect(
+      LEVELS.map((l) => [
+        l.id,
+        l.appearance !== null,
+        l.shuffled,
+        l.commands.length,
+        l.threadLength,
+      ]),
+    ).toEqual([
+      ['0', true, true, 2, 100],
+      ['1', true, true, 3, 100],
+      ['2', true, false, 2, 100],
+      ['3', false, true, 3, 100],
+      ['4', false, false, 2, 200],
+      ['5', true, true, 3, 100],
+    ]);
+  });
+
+  it('gives the shapes and colors of the rules', () => {
+    expect(level0.appearance).toEqual({
+      shapes: { forward: 'circle', backward: 'square' },
+      colors: { pleasant: 'green', neutral: 'orange' },
+    });
+    expect(level1.appearance).toEqual({
+      shapes: { goLeft: 'triangle-right', goRight: 'square', turnAround: 'circle' },
+      colors: { pleasant: 'green', unpleasant: 'red', neutral: 'orange' },
+    });
+    expect(level2.appearance).toEqual({
+      shapes: { leftTile: 'circle', rightTile: 'square' },
+      colors: { pleasant: 'green', unpleasant: 'red' },
+    });
+    expect(level5.appearance).toEqual({
+      shapes: { touch: 'square', eat: 'triangle-right', flip: 'circle' },
+      colors: { good: 'green', bad: 'red' },
+    });
+  });
+});
+
+describe.each(LEVELS.map((level) => [level.id, level] as const))('level %s', (_, level) => {
+  const sequence = fc.array(fc.constantFrom(...level.commands), { maxLength: 60 });
+
+  it('never modifies a state it receives and chains the moves', () => {
+    fc.assert(
+      fc.property(sequence, (commands) => {
+        let state = level.start;
+        for (const move of playSequence(level, commands)) {
+          const before = structuredClone(state);
+          expect(move.stateBefore).toEqual(state);
+          expect(level.play(state, move.command)).toEqual({
+            state: move.state,
+            result: move.result,
+            points: move.points,
+          });
+          expect(state).toEqual(before);
+          state = move.state;
+        }
+      }),
+    );
+  });
+});

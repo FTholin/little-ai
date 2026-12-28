@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Versions published less than three days ago are refused: malicious packages
+# are usually taken down within the first hours.
+minimumReleaseAge: 4320
+# Refuses a version signed less strongly than the previous one.
+trustPolicy: no-downgrade
+# Transitive dependencies may only come from the registry, not from a git repository.
+blockExoticSubdeps: true
+# No install script may run unless it is listed here.
+strictDepBuilds: true
+allowBuilds: {}

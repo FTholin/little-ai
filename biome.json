@@ -1,0 +1,33 @@
+{
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "suspicious": { "noExplicitAny": "error" },
+      "security": { "noDangerouslySetInnerHtml": "error", "noGlobalEval": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/engine/src/**", "packages/levels/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "The rules know nothing about the display.",
+                  "document": "The rules know nothing about the display.",
+                  "localStorage": "Saving belongs to apps/game.",
+                  "Math": "No hidden randomness: every draw comes from a seed."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

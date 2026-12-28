@@ -1,0 +1,3 @@
+# id	action	reason
+10109	IGNORE	(Informational: the site uses JavaScript, which is expected for a game)
+10049	IGNORE	(Informational: the game files are public and revalidated on every visit, as intended by Cache-Control no-cache)
