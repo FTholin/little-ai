@@ -542,7 +542,7 @@ main {
   padding: 0 0 4px;
 }
 
-fieldset button {
+.look [aria-pressed] {
   width: 52px;
   height: 52px;
   padding: 8px;
