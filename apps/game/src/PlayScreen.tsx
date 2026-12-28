@@ -3,11 +3,13 @@ import { LEVELS } from '@game/levels';
 import { hasWorld } from '@game/world3d';
 import { type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { cry } from './cry';
+import { GuideDialog } from './GuideDialog';
 import { HintDialog } from './HintDialog';
 import { hintFor } from './hints';
 import { LookDialog, type LookTarget } from './LookDialog';
 import { colorOf, type Look, startingLook, withColor, withShape } from './look';
 import { moodOf } from './mood';
+import { PauseDialog } from './PauseDialog';
 import { CommandPicture, CrySign } from './Pictures';
 import { usePress } from './press';
 import { Replay } from './Replay';
@@ -47,19 +49,22 @@ interface Props {
   save: Save;
   /** `false` when the browser refuses to keep the progress. */
   kept: boolean;
+  /** Fewer animations. */
+  calm: boolean;
+  onSettings: () => void;
 }
 
-export function PlayScreen({ level, lit: asked, save, kept }: Props) {
+export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: Props) {
   const [{ seed, game }, setOpened] = useState(() => openGame(level, save.game));
   const { moves, wonIn } = game;
   const [suggested, setSuggested] = useState<number | null>(null);
   const [series, setSeries] = useState({ current: 0, longest: 0 });
   const [target, setTarget] = useState<LookTarget | null>(null);
-  const [asking, setAsking] = useState<'hint' | 'theory' | null>(null);
+  const [asking, setAsking] = useState<'pause' | 'guide' | 'hint' | 'theory' | null>(null);
   // A player who had already gone on playing after the win does not see the card again.
   const [cardClosed, setCardClosed] = useState(wonIn !== null && moves.length > wonIn);
 
-  const { looks, sound } = save;
+  const { looks, sound, volume } = save;
   const canLight = hasWorld(level) && (wonIn !== null || level.id in save.won);
   const lit = asked && canLight;
   const next = LEVELS[LEVELS.indexOf(level) + 1];
@@ -97,7 +102,7 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
     setSuggested(replayed === null ? null : replayed + 1);
     setSeries({ current: inSeries, longest: Math.max(series.longest, inSeries) });
     updateSave((saved) => withMovePlayed(saved, level));
-    if (sound) cry(level.commands.indexOf(command), after.moves.at(-1)?.points ?? 0);
+    if (sound) cry(level.commands.indexOf(command), after.moves.at(-1)?.points ?? 0, volume);
   }
 
   const setLook = (changed: Look) =>
@@ -136,8 +141,9 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
     <div className={lit ? 'play lit' : 'play'}>
       <header>
         <nav aria-label={texts.menu}>
-          <a href={addressOf.home}>{texts.home}</a>
-          <a href={addressOf.levels}>{texts.allLevels}</a>
+          <button type="button" onClick={() => setAsking('pause')}>
+            {texts.menu}
+          </button>
           {canLight && (
             <a
               className="lamp"
@@ -170,8 +176,8 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
           <button type="button" onClick={() => setTarget({})}>
             {texts.look}
           </button>
-          <button type="button" onClick={restart}>
-            {texts.restart}
+          <button type="button" onClick={() => setAsking('guide')}>
+            {texts.guide.title}
           </button>
         </div>
       </header>
@@ -190,6 +196,7 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
               game={game}
               look={look}
               next={next}
+              calm={calm}
               theory={save.theories[level.id]}
               onTheory={saveTheory}
             />
@@ -254,6 +261,7 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
           game={game}
           look={look}
           suggested={suggested}
+          calm={calm}
           onReplay={(index) => play((moves[index] as (typeof moves)[number]).command, index)}
           onEdit={(move) => setTarget({ move })}
         />
@@ -294,6 +302,22 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
         />
       )}
 
+      {asking === 'pause' && (
+        <PauseDialog
+          onRestart={() => {
+            restart();
+            setAsking(null);
+          }}
+          onSettings={() => {
+            setAsking(null);
+            onSettings();
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking === 'guide' && (
+        <GuideDialog level={level} lit={lit} onClose={() => setAsking(null)} />
+      )}
       {asking === 'hint' && (
         <HintDialog
           level={level}

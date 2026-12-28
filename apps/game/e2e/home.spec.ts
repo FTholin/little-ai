@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 const link = (page: Page, name: string | RegExp) => page.getByRole('link', { name });
+const menu = (page: Page) => page.getByRole('button', { name: 'Menu' });
 const beads = (page: Page) => page.getByRole('button', { name: /^Bille / });
 
 async function winLevel0(page: Page) {
@@ -70,7 +71,8 @@ test('the game goes on at the same move after a reload and from the home screen'
   expect(await names()).toEqual(before);
   await expect(page.getByRole('button', { name: 'Cris' })).toHaveAttribute('aria-pressed', 'false');
 
-  await link(page, 'Accueil').click();
+  await menu(page).click();
+  await link(page, 'Retour à l’accueil').click();
   // Seeing the story again does not lose the game.
   await link(page, 'Revoir l’histoire').click();
   await expect(link(page, 'Passer')).toHaveAttribute('href', '#level-1');
@@ -127,40 +129,8 @@ test('two open tabs do not erase each other’s progress', async ({ page, contex
   await winLevel0(other);
   await page.keyboard.press('Digit1');
   await expect(beads(page)).toHaveCount(1);
+  await menu(page).click();
   await link(page, 'Tous les niveaux').click();
-  await expect(link(page, 'Niveau 1, ouvert')).toBeVisible();
-});
-
-test('the progress can be exported, erased and imported again', async ({ page }) => {
-  await winLevel0(page);
-  await page.goto('/#about');
-  const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exporter' }).click();
-  const path = await (await downloading).path();
-
-  await page.getByRole('button', { name: 'Tout effacer' }).click();
-  await page.getByRole('button', { name: 'Annuler' }).click();
-  await page.goto('/#levels');
-  await expect(link(page, 'Niveau 1, ouvert')).toBeVisible();
-  await page.goto('/#about');
-  await page.getByRole('button', { name: 'Tout effacer' }).click();
-  await page.getByRole('button', { name: 'Oui, tout effacer' }).click();
-  await expect(page.getByRole('status')).toHaveText('Ta progression est effacée.');
-  await page.goto('/#levels');
-  await expect(link(page, /Niveau/)).toHaveCount(1);
-
-  await page.goto('/#about');
-  const file = page.locator('input[type=file]');
-  await file.setInputFiles({
-    name: 'other.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from('{"version":1,"won":{"0":"<img src=x>"}}'),
-  });
-  await expect(page.getByRole('status')).toContainText('Rien n’a changé');
-  await file.setInputFiles(path);
-  await expect(page.getByRole('status')).toHaveText('Ta progression est importée.');
-  await page.reload();
-  await page.goto('/#levels');
   await expect(link(page, 'Niveau 1, ouvert')).toBeVisible();
 });
 

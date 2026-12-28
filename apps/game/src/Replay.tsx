@@ -14,18 +14,19 @@ type Move = Game['moves'][number];
 
 const RADIANS_PER_PIXEL = 0.008;
 const TURN = Math.PI / 6;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Props {
   game: Game;
   look: Look;
   next: Level | undefined;
+  /** Fewer animations. */
+  calm: boolean;
   theory: Theory | undefined;
   onTheory: (written: Theory) => void;
 }
 
 /** The world with the light on. It only shows the moves played since it was opened. */
-export function Replay({ game, look, next, theory, onTheory }: Props) {
+export function Replay({ game, look, next, calm, theory, onTheory }: Props) {
   const { level, moves } = game;
   const [opened] = useState(moves.length);
   const steps = useMemo(() => {
@@ -63,7 +64,7 @@ export function Replay({ game, look, next, theory, onTheory }: Props) {
     import('./replay3d')
       .then(({ openReplay3d }) => {
         if (closed || !box.current) return;
-        replay = openReplay3d(box.current, calm(), () => setWorld('none'));
+        replay = openReplay3d(box.current, calm, () => setWorld('none'));
         setWorld(replay);
       })
       // No connection or no 3D: the drawing takes over.
@@ -71,8 +72,9 @@ export function Replay({ game, look, next, theory, onTheory }: Props) {
     return () => {
       closed = true;
       replay?.close();
+      setWorld('loading');
     };
-  }, []);
+  }, [calm]);
 
   // The same look can come back as a new object, which must not cut the animation short.
   const written = JSON.stringify(look);

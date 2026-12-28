@@ -45,6 +45,7 @@ test('a level is won by reaching ten points, which opens the next one', async ({
   await page.getByRole('button', { name: 'Continuer ici' }).click();
   await playTimes(page, /carré/, 1);
   await expect(score(page)).toHaveText('9');
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('link', { name: 'Tous les niveaux' }).click();
   await page.getByRole('link', { name: 'Niveau 1, ouvert' }).click();
   await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
@@ -169,7 +170,8 @@ test('the player names shapes and colors, and replays keep them', async ({ page 
   await expect(command(page, 'Commande 2, triangle')).toBeVisible();
   await expect(command(page, 'Commande 1, forme à choisir')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Recommencer' }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Recommencer le niveau' }).click();
   await expect(beads(page)).toHaveCount(0);
   await expect(command(page, /triangle/)).toHaveCount(1);
 });

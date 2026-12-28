@@ -142,6 +142,14 @@
 
 /* Level map and about page */
 
+.look .beads {
+  margin: 20px 0 6px;
+}
+
+.beads button.entry {
+  text-align: start;
+}
+
 .look .actions .main {
   margin-top: 0;
 }
@@ -325,5 +333,30 @@
 
   .family small {
     font-size: 11px;
+  }
+}
+
+/* The whole pause menu fits in a phone held sideways. */
+@media (max-height: 520px) {
+  .look:has(.beads) {
+    padding-block: 14px;
+  }
+
+  .look .beads {
+    gap: 4px;
+    margin-top: 12px;
+  }
+
+  .look .beads .entry {
+    min-height: 48px;
+    font-size: 20px;
+  }
+
+  .look .beads svg {
+    width: 44px;
+  }
+
+  .look .beads::before {
+    left: 20px;
   }
 }

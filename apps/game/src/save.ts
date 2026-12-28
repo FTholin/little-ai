@@ -2,12 +2,13 @@ import type { Color, Game, Level, Shape } from '@game/engine';
 import { LEVELS } from '@game/levels';
 import { COLORS, type Look, SHAPES } from './look';
 
-const VERSION = 2;
+const VERSION = 3;
 export const THEORY_LENGTH = 90;
 /** Moves to play before the next hint can be opened. */
 export const HINT_WAIT = 3;
 export const HINT_COUNT = 3;
 export const QUESTION_COUNT = 3;
+export const MAX_VOLUME = 10;
 
 /** Everything the game remembers between two visits. */
 export interface Save {
@@ -22,6 +23,10 @@ export interface Save {
     readonly commands: readonly string[];
   } | null;
   readonly sound: boolean;
+  /** From 1 to `MAX_VOLUME`. Silence is the job of `sound`. */
+  readonly volume: number;
+  /** Fewer animations. `null` until the player chooses: the system setting then decides. */
+  readonly calm: boolean | null;
   /** What the player thinks each command does, by level. Empty when they chose not to answer. */
   readonly theories: Readonly<Record<string, Theory>>;
   /** Hints opened, by level. */
@@ -44,10 +49,20 @@ export const EMPTY_SAVE: Save = {
   looks: {},
   game: null,
   sound: true,
+  volume: 7,
+  calm: null,
   theories: {},
   hints: {},
   challenges: {},
 };
+
+/** Forgets the progress. The settings are not part of it. */
+export const withoutProgress = ({ sound, volume, calm }: Save): Save => ({
+  ...EMPTY_SAVE,
+  sound,
+  volume,
+  calm,
+});
 
 export const levelOf = (id: string) => LEVELS.find((level) => level.id === id);
 
@@ -113,6 +128,8 @@ export function readSave(text: string | null): Save | null {
     looks: byLevel(data.looks, readLook),
     game: readGame(record(data.game)),
     sound: data.sound !== false,
+    volume: isCount(data.volume, MAX_VOLUME) && data.volume > 0 ? data.volume : EMPTY_SAVE.volume,
+    calm: typeof data.calm === 'boolean' ? data.calm : null,
     theories: byLevel(data.theories, readTheory),
     hints: byLevel(data.hints, readHints),
     challenges: byLevel(data.challenges, (_, right) =>
@@ -121,10 +138,13 @@ export function readSave(text: string | null): Save | null {
   };
 }
 
-/** Version 1 had no theories, hints or challenges. */
+/** Version 1 had no theories, hints or challenges. Version 2 had no volume or animation setting. */
 function upgrade(data: unknown): unknown {
-  if (record(data).version !== 1) return data;
-  return { theories: {}, hints: {}, challenges: {}, ...record(data), version: 2 };
+  const { version } = record(data);
+  if (version !== 1 && version !== 2) return data;
+  const { volume, calm } = EMPTY_SAVE;
+  const added = version === 1 ? { theories: {}, hints: {}, challenges: {} } : {};
+  return { ...added, volume, calm, ...record(data), version: VERSION };
 }
 
 /** Reads one part of the save level by level, without the damaged ones. */

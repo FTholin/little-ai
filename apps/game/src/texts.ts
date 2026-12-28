@@ -60,7 +60,41 @@ export const texts = {
       objects: ['Les objets', 'Se souvenir de ce qu’on ne voit plus'],
     } satisfies Record<string, readonly [string, string]>,
   },
+  pause: {
+    title: 'Pause',
+    resume: 'Reprendre',
+    restart: 'Recommencer le niveau',
+    home: 'Retour à l’accueil',
+  },
+  settings: {
+    title: 'Réglages',
+    sound: 'Cris du robot',
+    volume: 'Volume',
+    volumeValue: (percent: number) => `${percent}\u00a0%`,
+    calm: 'Moins d’animations',
+    progress: 'Ma progression',
+  },
+  /** Instructions that the player can read again. They never tell what a command does. */
+  guide: {
+    title: 'Aide',
+    goal: 'Little AI ne te montre pas son monde. Essaie ses commandes, regarde ce qu’il ressent et cherche une suite de gestes qui lui plaît. Le niveau est gagné quand les dix dernières billes totalisent 10 points.',
+    named:
+      'Ici, les formes et les couleurs sont déjà choisies, et chaque bille porte ses points. Tu peux les changer.',
+    unnamed:
+      'Ici, rien n’a de forme ni de couleur, et les billes ne disent pas leurs points. À toi de les marquer pour t’y retrouver.',
+    lit: 'La lumière est allumée : essaie chaque commande pour voir ce qu’elle fait vraiment. Fais glisser le monde pour tourner autour.',
+    gestures: 'Les gestes',
+    list: [
+      ['Touche une commande', 'pour agir. Une bille s’ajoute au fil.'],
+      ['Touche une bille', 'pour rejouer son geste. La suivante s’éclaire.'],
+      ['Appuie longtemps', 'sur une commande ou une bille pour changer sa forme ou sa couleur.'],
+      ['Fais glisser le fil', 'pour revoir tes anciens gestes.'],
+      ['Au clavier', 'les chiffres jouent les commandes et les flèches parcourent le fil.'],
+    ],
+    resume: 'Je continue',
+  },
   data: {
+    help: 'Exporte-la dans un fichier pour la retrouver sur un autre appareil. Un fichier importé remplace la progression de celui-ci.',
     export: 'Exporter',
     import: 'Importer',
     erase: 'Tout effacer',
@@ -91,12 +125,11 @@ export const texts = {
     privacy: 'Tes données',
     privacyText: [
       'Ta progression et tes théories restent dans ce navigateur. Le jeu ne demande pas de compte, ne te suit pas et n’envoie rien.',
-      'Exporte-la dans un fichier pour la retrouver sur un autre appareil. Un fichier importé remplace la progression de celui-ci.',
+      'Dans les réglages, tu peux l’exporter dans un fichier pour la retrouver sur un autre appareil, ou tout effacer.',
     ],
   },
   sound: 'Cris',
   look: 'Formes et couleurs',
-  restart: 'Recommencer',
   score: 'Score',
   scoreRule: 'avec les dix dernières billes',
   gauge: (gained: number, lost: number) =>

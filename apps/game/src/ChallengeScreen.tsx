@@ -59,7 +59,7 @@ export function ChallengeScreen({ level, save }: Props) {
       updateSave((saved) => withChallenge(saved, level, total));
     }
     const last = revealed(asked).at(-1);
-    if (last && save.sound) cry(level.commands.indexOf(last.command), last.points);
+    if (last && save.sound) cry(level.commands.indexOf(last.command), last.points, save.volume);
   }
 
   function goOn() {
