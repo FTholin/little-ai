@@ -42,7 +42,14 @@ p {
   font-weight: inherit;
 }
 
-button {
+a {
+  color: inherit;
+}
+
+button,
+.main,
+.plain,
+.play nav a {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -57,13 +64,41 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Links that look like buttons. */
+a.main,
+.plain,
+.play nav a {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.plain,
+.play nav a {
+  padding: 0 16px;
+  background: var(--panel);
+}
+
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
+/* Titles only receive the focus so that screen readers announce the new screen. */
+h1:focus {
+  outline: 0;
+}
+
+.notice {
+  width: fit-content;
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--dark-ink);
+}
+
 /* The whole game fits in the window: the robot takes the height that is left. */
-#root {
+.play {
   display: grid;
   height: 100dvh;
   min-height: 340px;
@@ -85,7 +120,7 @@ button {
   white-space: nowrap;
 }
 
-/* Header */
+/* Header of a level */
 
 header {
   display: flex;
@@ -95,35 +130,9 @@ header {
   padding: 12px var(--gutter);
 }
 
-header h1 {
-  font-size: 22px;
-  font-weight: 600;
-}
-
-nav {
+.play nav {
   display: flex;
-  gap: 4px;
-}
-
-nav button {
-  width: 44px;
-  color: var(--soft);
-}
-
-nav :disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-nav .won {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 5px;
-}
-
-nav [aria-current] {
-  background: var(--ink);
-  color: var(--background);
+  gap: 8px;
 }
 
 .tools {
@@ -146,7 +155,7 @@ nav [aria-current] {
 
 /* Stage */
 
-main {
+.play main {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
 }
@@ -179,7 +188,7 @@ main {
   grid-column: 3;
 }
 
-.title h2 {
+.title h1 {
   font-size: clamp(28px, 4vw, 46px);
   font-weight: 600;
   line-height: 1.05;
@@ -324,13 +333,13 @@ main {
   outline-color: var(--dark-ink);
 }
 
-.card h3 {
+.card h2 {
   font-size: 28px;
   font-weight: 600;
   line-height: 1.1;
 }
 
-.card button {
+.card :is(a, button) {
   margin: 12px 4px 0;
   padding: 0 20px;
 }
@@ -652,12 +661,6 @@ kbd {
     padding-block: 8px;
   }
 
-  /* Still read by screen readers. */
-  header h1 {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-
   .tools {
     flex-wrap: nowrap;
     gap: 6px;
@@ -673,7 +676,7 @@ kbd {
     padding-inline: 12px;
   }
 
-  .card button {
+  .card :is(a, button) {
     margin-inline: 0;
     padding-inline: 16px;
   }
@@ -697,7 +700,14 @@ kbd {
   }
 
   .stage {
+    grid-template-columns: 2fr minmax(100px, 200px) 1fr;
     padding-bottom: 4px;
+  }
+
+  /* Beside the face rather than over it. */
+  .cry {
+    right: -44px;
+    font-size: 17px;
   }
 
   .score strong {
@@ -717,11 +727,11 @@ kbd {
     padding: 8px 14px;
   }
 
-  .card h3 {
+  .card h2 {
     font-size: 20px;
   }
 
-  .card button {
+  .card :is(a, button) {
     margin-top: 4px;
   }
 }

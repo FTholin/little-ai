@@ -1,4 +1,4 @@
-import { movesToWin, playMove, playSequence, startGame } from '@game/engine';
+import { movesToWin, playMove, playSequence, resumeGame, startGame } from '@game/engine';
 import { LEVELS } from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,7 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))(
           const expected = playSequence(level, commands);
           expect(game.moves).toEqual(expected);
           expect(game.wonIn).toBe(movesToWin(expected.map(({ points }) => points)));
+          expect(resumeGame(level, seed, commands)).toEqual(game);
         }),
       );
     });

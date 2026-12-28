@@ -1,13 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PlayScreen } from './PlayScreen';
+import { App } from './App';
 import './style.css';
+import './screens.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Element #root not found');
 
 createRoot(root).render(
   <StrictMode>
-    <PlayScreen />
+    <App />
   </StrictMode>,
 );

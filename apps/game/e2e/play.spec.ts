@@ -7,7 +7,7 @@ const beads = (page: Page) => page.getByRole('button', { name: /^Bille / });
 const score = (page: Page) => page.getByTestId('score');
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('/#level-0');
   await expect(page.getByRole('heading', { name: 'Niveau 0' })).toBeVisible();
 }
 
@@ -19,21 +19,19 @@ async function playTimes(page: Page, name: RegExp, times: number) {
 async function reachLevel3(page: Page) {
   await open(page);
   await playTimes(page, /rond/, 10);
-  await page.getByRole('button', { name: 'Niveau suivant' }).click();
+  await page.getByRole('link', { name: 'Niveau suivant' }).click();
   await playTimes(page, /triangle/, 10);
-  await page.getByRole('button', { name: 'Niveau suivant' }).click();
+  await page.getByRole('link', { name: 'Niveau suivant' }).click();
   for (let i = 0; i < 5; i++) {
     await command(page, /rond/).click();
     await command(page, /carré/).click();
   }
-  await page.getByRole('button', { name: 'Niveau suivant' }).click();
+  await page.getByRole('link', { name: 'Niveau suivant' }).click();
   await expect(page.getByRole('heading', { name: 'Niveau 3' })).toBeVisible();
 }
 
 test('a level is won by reaching ten points, which opens the next one', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button', { name: 'Niveau 1, fermé' })).toBeDisabled();
-
   await command(page, /carré/).click();
   await expect(score(page)).toHaveText('0');
   await playTimes(page, /rond/, 9);
@@ -47,7 +45,8 @@ test('a level is won by reaching ten points, which opens the next one', async ({
   await page.getByRole('button', { name: 'Continuer ici' }).click();
   await playTimes(page, /carré/, 1);
   await expect(score(page)).toHaveText('9');
-  await page.getByRole('button', { name: 'Niveau 1', exact: true }).click();
+  await page.getByRole('link', { name: 'Tous les niveaux' }).click();
+  await page.getByRole('link', { name: 'Niveau 1, ouvert' }).click();
   await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
   await expect(beads(page)).toHaveCount(0);
 });
@@ -208,5 +207,15 @@ for (const [width, height] of [
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+  });
+
+  test(`the win card can be used in ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await playTimes(page, /rond/, 10);
+    // A real click fails if something covers the button.
+    await page.getByRole('link', { name: 'Niveau suivant' }).click({ trial: true });
+    await page.getByRole('button', { name: 'Continuer ici' }).click();
+    await expect(page.getByText('Little AI est heureux !')).toBeHidden();
   });
 }
