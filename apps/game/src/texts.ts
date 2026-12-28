@@ -80,6 +80,7 @@ export const texts = {
     credits: 'Crédits et licences',
     creditsText: [
       'Jeu original d’Olivier Georgeon, avec Michel Chourot, Jonathan Morgan, Jianyong Xue et Sergey Yarushev.',
+      'Projet repris par Florian THOLIN, qui lui a donné une nouvelle version web et refait une beauté.',
       'Police Fredoka, sous licence SIL Open Font License 1.1. Interface construite avec React, sous licence MIT.',
     ],
     original: 'Voir l’application d’origine',
