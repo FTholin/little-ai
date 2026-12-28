@@ -83,7 +83,7 @@ describe('save', () => {
   it('drops only the damaged parts', () => {
     const save = read({
       version: 1,
-      won: { '0': 10, '1': -1, '2': 'x', '6': 8 },
+      won: { '0': 10, '1': -1, '2': 'x', '99': 8 },
       looks: {
         '0': { shapes: { forward: 'hexagon' }, colors: {} },
         '1': { shapes: { unknown: 'circle' }, colors: {} },
@@ -106,7 +106,7 @@ describe('save', () => {
       calm: 'yes',
     });
     expect(save).toEqual({
-      won: { '0': 10, '6': 8 },
+      won: { '0': 10, '99': 8 },
       looks: { '3': { shapes: { jump: 'circle' }, colors: { 'jump/neutral': 'red' } } },
       game: null,
       sound: true,

@@ -2,7 +2,7 @@ import type { Game } from '@game/engine';
 
 export type Move = Game['moves'][number];
 
-/** Every world of levels 0 to 5 is a path seen from the side, with the robot in the middle. */
+/** Every world of levels 0 to 8 is a path seen from the side, with the robot in the middle. */
 export type Place = 'left' | 'center' | 'right';
 export type Side = Exclude<Place, 'center'>;
 
@@ -48,7 +48,8 @@ export type StepEvent =
   | 'eatRound'
   | 'eatFlat'
   | 'flipToRound'
-  | 'flipToFlat';
+  | 'flipToFlat'
+  | 'flipUnseen';
 
 /** A move to show: from the tile the robot meets to what the world looks like afterwards. */
 export interface Step {

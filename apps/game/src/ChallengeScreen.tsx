@@ -4,7 +4,7 @@ import { nextStep, openStage } from '@game/world3d';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cry } from './cry';
 import { colorOf, distinctLook, startingLook } from './look';
-import { moodOf } from './mood';
+import { moodOf, reactionOf } from './mood';
 import { BeadPicture, CommandPicture } from './Pictures';
 import { Robot } from './Robot';
 import { addressOf } from './route';
@@ -155,7 +155,7 @@ export function ChallengeScreen({ level, save }: Props) {
                           name={nameOf(move.command)}
                           look={look}
                         />
-                        <span>{texts.reaction[moodOf(move.points)]}</span>
+                        <span>{reactionOf(level, move)}</span>
                       </button>
                     ))}
               </div>

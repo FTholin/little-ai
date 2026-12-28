@@ -149,7 +149,12 @@ export const texts = {
     `Bille ${move}, ${shape}, ${color}${points === null ? '' : `, ${points}`}`,
   suggested: 'bille proposée',
   present: 'Revenir au présent',
-  reaction: { pleasant: 'Il adore !', neutral: 'Bof…', unpleasant: 'Aïe !' },
+  /** One word for each result of the same mood. They never tell which result is better. */
+  reaction: {
+    pleasant: ['Il adore !'],
+    neutral: ['Bof…', 'Tiens…', 'Hum…'],
+    unpleasant: ['Aïe !', 'Ouille !'],
+  },
   /** How a sentence calls a command. */
   commandName: (position: number, shape: Shape | undefined) => {
     const name = shape && SHAPES[shape];
@@ -193,6 +198,8 @@ export const texts = {
       eatFlat: 'Il mange la tuile du côté plat. C’est très mauvais !',
       flipToRound: 'Il retourne la tuile. La face ronde est devant lui.',
       flipToFlat: 'Il retourne la tuile. La face plate est devant lui.',
+      flipUnseen:
+        'Il retourne la tuile sans la toucher. Il ne sait pas quelle face est devant lui.',
     } satisfies Record<StepEvent, string>,
     /** What the whole level was about, once every command has been tried. */
     worlds: {
@@ -208,6 +215,12 @@ export const texts = {
         `Une tuile de chaque côté : ${name('goLeft')} pour la gauche, ${name('goRight')} pour la droite. Chacune n’est bonne qu’une fois, puis elle se regonfle quand il part. Il faut accepter le trajet.`,
       '5': (name) =>
         `Une tuile à deux faces : ${name('touch')} la touche, ${name('eat')} la mange, ${name('flip')} la retourne. Toucher d’abord évite les mauvaises surprises.`,
+      '6': (name) =>
+        `Le même monde qu’au niveau 5 : ${name('touch')} touche la tuile, ${name('eat')} la mange, ${name('flip')} la retourne. Cette fois, c’était à toi de tout nommer.`,
+      '7': (name) =>
+        `Une tuile à deux faces : ${name('touch')} la touche, ${name('eat')} la mange. La retourner avec ${name('flip')} ne coûte rien et montre l’autre face.`,
+      '8': (name) =>
+        `Une tuile à deux faces : ${name('eat')} la mange et ${name('flip')} la retourne, mais sans rien sentir. Il faut la toucher avec ${name('touch')} pour savoir.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
   },
   /** Three hints per level, from vague to precise. None of them gives the solution. */
@@ -244,6 +257,21 @@ export const texts = {
         'Quelle commande peux-tu répéter sans que rien ne change ?',
         `Joue ${name('touch')}, regarde la couleur de sa bille, puis essaie ${name('eat')}. Recommence plusieurs fois.`,
         'Une couleur annonce une bonne surprise, l’autre une mauvaise. Quelle commande fait passer de l’une à l’autre ?',
+      ],
+      '6': (name) => [
+        'Une commande ne lui fait ni plaisir ni mal, mais il ne dit pas toujours le même mot. Donne une couleur à chacun.',
+        `Joue ${name('touch')}, retiens son mot, puis essaie ${name('eat')}. Recommence plusieurs fois.`,
+        'Un mot annonce une bonne surprise, l’autre une mauvaise. Quelle commande fait passer de l’un à l’autre ?',
+      ],
+      '7': (name) => [
+        'Deux commandes le laissent indifférent, mais elles ne font pas la même chose.',
+        `Joue ${name('touch')} deux fois de suite, puis ${name('flip')} deux fois de suite. Quand son mot change-t-il ?`,
+        `Regarde le mot qu’il dit juste avant que tu joues ${name('eat')}. Lequel annonce une bonne surprise ?`,
+      ],
+      '8': (name) => [
+        'Une commande répond toujours la même chose. Pourtant, elle change quelque chose.',
+        `Joue ${name('touch')}, puis ${name('flip')}, puis encore ${name('touch')}. Compare la première bille et la dernière.`,
+        `Certaines commandes changent le monde, une autre le vérifie. Laquelle jouer juste avant ${name('eat')} ?`,
       ],
     } as Readonly<Record<string, (name: NameOf) => readonly string[]>>,
   },
@@ -289,6 +317,21 @@ export const texts = {
         eat: 'il mange la tuile. La face ronde est délicieuse, la face plate est très mauvaise.',
         flip: 'il retourne la tuile.',
       },
+      '6': {
+        touch: 'il touche la tuile, sans rien changer.',
+        eat: 'il mange la tuile. La face ronde est délicieuse, la face plate est très mauvaise.',
+        flip: 'il retourne la tuile, et ça le fatigue un peu.',
+      },
+      '7': {
+        touch: 'il touche la tuile, sans rien changer.',
+        eat: 'il mange la tuile. La face ronde est délicieuse, la face plate est très mauvaise.',
+        flip: 'il retourne la tuile et sent la nouvelle face, sans effort.',
+      },
+      '8': {
+        touch: 'il touche la tuile, sans rien changer. C’est le seul moyen de connaître sa face.',
+        eat: 'il mange la tuile. La face ronde est délicieuse, la face plate est très mauvaise.',
+        flip: 'il retourne la tuile, sans sentir la nouvelle face.',
+      },
     } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   },
   challenge: {
@@ -322,6 +365,12 @@ export const texts = {
       '4': () => 'Le trajet est toujours pénible, et une tuile n’est bonne qu’une fois.',
       '5': (name) =>
         `La face change avec ${name('flip')}, et les nouvelles tuiles alternent : une bonne, une mauvaise.`,
+      '6': (name) =>
+        `La face change avec ${name('flip')}, et les nouvelles tuiles alternent : une bonne, une mauvaise.`,
+      '7': (name) =>
+        `La face change avec ${name('flip')}, et les nouvelles tuiles alternent : une bonne, une mauvaise.`,
+      '8': (name) =>
+        `La face change avec ${name('flip')}, même s’il ne le sent pas. Pour vérifier sans risque, il y a ${name('touch')}.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
     whyPlan: {
       '1': (name, best) =>
@@ -336,6 +385,18 @@ export const texts = {
         best === 'eat'
           ? 'Cette tuile et la suivante sont toutes les deux du bon côté : il peut se régaler deux fois.'
           : `La tuile est du mauvais côté. La retourner avec ${name(best)} coûte un point, puis il se régale.`,
+      '6': (name, best) =>
+        best === 'eat'
+          ? 'Cette tuile et la suivante sont toutes les deux du bon côté : il peut se régaler deux fois.'
+          : `La tuile est du mauvais côté. La retourner avec ${name(best)} coûte un point, puis il se régale.`,
+      '7': (name, best) =>
+        best === 'eat'
+          ? 'Cette tuile et la suivante sont toutes les deux du bon côté : il peut se régaler deux fois.'
+          : `La tuile est du mauvais côté. La retourner avec ${name(best)} ne coûte rien, puis il se régale.`,
+      '8': (name, best) =>
+        best === 'eat'
+          ? 'Cette tuile et la suivante sont toutes les deux du bon côté : il peut se régaler deux fois.'
+          : `La tuile est du mauvais côté. La retourner avec ${name(best)} ne coûte rien, puis il se régale.`,
     } as Readonly<Record<string, (name: NameOf, best: string) => string>>,
   },
   next: 'Niveau suivant',

@@ -8,7 +8,7 @@ import { HintDialog } from './HintDialog';
 import { hintFor } from './hints';
 import { LookDialog, type LookTarget } from './LookDialog';
 import { colorOf, type Look, startingLook, withColor, withShape } from './look';
-import { moodOf } from './mood';
+import { moodOf, reactionOf } from './mood';
 import { PauseDialog } from './PauseDialog';
 import { CommandPicture, CrySign } from './Pictures';
 import { usePress } from './press';
@@ -71,6 +71,7 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
   const look = looks[level.id] ?? startingLook(level);
   const last = moves.at(-1);
   const mood = moodOf(last?.points ?? 0);
+  const reaction = last ? reactionOf(level, last) : '';
   const points = moves.map((move) => move.points);
   const total = score(points);
   const { gained, lost } = gauge(points);
@@ -209,7 +210,7 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
               {last && (
                 <p key={`cry-${moves.length}`} className="cry" aria-hidden="true">
                   <CrySign mood={mood} />
-                  {texts.reaction[mood]}
+                  {reaction}
                 </p>
               )}
             </div>
@@ -284,7 +285,7 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
                 moves.length,
                 texts.shape(look.shapes[last.command]),
                 texts.color[colorOf(level, look, last)],
-                texts.reaction[mood],
+                reaction,
                 total,
               )
             : texts.waiting}

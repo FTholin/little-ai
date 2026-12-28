@@ -176,6 +176,38 @@ test('the player names shapes and colors, and replays keep them', async ({ page 
   await expect(command(page, /triangle/)).toHaveCount(1);
 });
 
+test('level 8 is won by naming what the robot says, which leads to the replay', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('little-ai')) return;
+    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8 };
+    const shapes = { touch: 'square', eat: 'triangle-right', flip: 'circle' };
+    const looks = { 8: { shapes, colors: { 'touch/good': 'green', 'touch/bad': 'red' } } };
+    const save = { version: 1, won, looks, game: null, sound: false };
+    localStorage.setItem('little-ai', JSON.stringify(save));
+  });
+  await page.goto('/#level-8');
+  const [touch, eat, flip] = [/carré/, /triangle/, /rond/];
+  const said = page.locator('.cry');
+  await command(page, touch).click();
+  await expect(said).toHaveText('Bof…');
+  await command(page, flip).click();
+  await expect(said).toHaveText('Tiens…');
+  await command(page, touch).click();
+  // Both sides are worth zero: the word tells them apart, for the eyes and for a screen reader.
+  await expect(said).toHaveText('Hum…');
+  await expect(page.getByTestId('spoken')).toContainText('carré, vert. Hum…');
+  // Flipped tiles give no clue, so the player has to remember what comes next.
+  for (const name of [eat, eat, flip, eat, eat, flip, eat]) await command(page, name).click();
+  await expect(page.getByText('Niveau 8 réussi en 10 coups.')).toBeVisible();
+  await expect(page.getByText('Tu as terminé tous les niveaux')).toBeVisible();
+  await page.locator('.card').getByRole('link', { name: 'Allumer la lumière' }).click();
+  await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
+  await command(page, flip).click();
+  await expect(page.getByTestId('told')).toContainText('Il retourne la tuile sans la toucher.');
+});
+
 test('no accessibility defect while playing, winning and choosing colors', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const check = async () => {

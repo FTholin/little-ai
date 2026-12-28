@@ -1,7 +1,7 @@
 import type { Color, Game, Shape } from '@game/engine';
 import { Dialog } from './Dialog';
 import { COLORS, colorOf, interactionOf, type Look, SHAPES } from './look';
-import { moodOf } from './mood';
+import { reactionOf } from './mood';
 import { BeadPicture } from './Pictures';
 import { texts } from './texts';
 
@@ -51,7 +51,7 @@ export function LookDialog({ game, look, target, onShape, onColor, onClose }: Pr
       {(everything || interactions.length > 0) && <h3>{texts.lookColors}</h3>}
       {everything && met.length === 0 && <p>{texts.lookEmpty}</p>}
       {interactions.map((move) => {
-        const reaction = texts.reaction[moodOf(move.points)];
+        const reaction = reactionOf(game.level, move);
         const name = nameOf(move.command);
         return (
           <fieldset key={interactionOf(move)}>
