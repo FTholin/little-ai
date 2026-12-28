@@ -1,18 +1,803 @@
+@font-face {
+  font-family: Fredoka;
+  src: url("./fonts/fredoka-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
-  background: #2b1832;
-  color: #fff5ea;
-  font-family: system-ui, sans-serif;
+  --background: #2b1832;
+  --panel: #412a4a;
+  --ink: #fff5ea;
+  --soft: #cdb6cf;
+  --wire: #8b6c92;
+  --hole: #3a2342;
+  --accent: #ff5a4d;
+  --dark-ink: #241129;
+  --gutter: max(12px, 2.5vw);
+  background: var(--background);
+  color: var(--ink);
+  font:
+    400 17px / 1.4 Fredoka,
+    "Trebuchet MS",
+    system-ui,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 body {
   margin: 0;
 }
 
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  font-weight: inherit;
+}
+
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The whole game fits in the window: the robot takes the height that is left. */
+#root {
+  display: grid;
+  height: 100dvh;
+  min-height: 340px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header */
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px var(--gutter);
+}
+
+header h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+}
+
+nav button {
+  width: 44px;
+  color: var(--soft);
+}
+
+nav :disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+nav .won {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+nav [aria-current] {
+  background: var(--ink);
+  color: var(--background);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.tools button {
+  padding: 0 16px;
+  background: var(--panel);
+}
+
+.tools [aria-pressed="false"] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--wire);
+  text-decoration: line-through;
+}
+
+/* Stage */
+
 main {
   display: grid;
-  min-height: 100dvh;
-  place-content: center;
-  padding: 1.5rem;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 340px) 1fr;
+  gap: 16px;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  padding: 8px var(--gutter) 16px;
+}
+
+.title,
+.robot,
+.score {
+  grid-row: 1;
+}
+
+.title {
+  grid-column: 1;
+}
+
+.robot {
+  grid-column: 2;
+}
+
+.score {
+  grid-column: 3;
+}
+
+.title h2 {
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.title p {
+  max-width: 20em;
+  margin-top: 8px;
+  font-size: 19px;
+}
+
+.robot {
+  position: relative;
+  height: 100%;
   text-align: center;
+}
+
+.reaction,
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.head {
+  fill: var(--panel);
+  stroke: var(--wire);
+  stroke-width: 4;
+}
+
+.eyes {
+  fill: var(--ink);
+  transform-origin: 100px 86px;
+}
+
+.pupil {
+  fill: var(--background);
+}
+
+.line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.smile {
+  fill: var(--ink);
+}
+
+.cry {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 10px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--dark-ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sign {
+  width: 26px;
+  height: 26px;
+  fill: var(--dark-ink);
+}
+
+.sign.neutral {
+  stroke: var(--dark-ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.score {
+  justify-self: end;
+  width: min(100%, 230px);
+  text-align: end;
+}
+
+.score strong {
+  display: block;
+  font-size: clamp(52px, 8vw, 96px);
+  font-weight: 600;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.score .label {
+  display: block;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.score svg {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 99px;
+}
+
+.rail {
+  fill: var(--panel);
+}
+
+.gained {
+  fill: #3ccf74;
+}
+
+.lost {
+  fill: var(--accent);
+}
+
+.zero {
+  fill: var(--ink);
+}
+
+.amounts {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.card {
+  grid-row: 1;
+  grid-column: 1;
+  max-width: 400px;
+  margin-top: 64px;
+  padding: 18px 22px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: var(--dark-ink);
+  text-align: center;
+}
+
+.card :focus-visible,
+.look :focus-visible {
+  outline-color: var(--dark-ink);
+}
+
+.card h3 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.card button {
+  margin: 12px 4px 0;
+  padding: 0 20px;
+}
+
+.main {
+  min-height: 50px;
+  padding: 0 26px;
+  background: var(--accent);
+  color: var(--dark-ink);
+  font-weight: 600;
+}
+
+/* Thread of beads */
+
+.thread {
+  position: relative;
+}
+
+.present {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 100%;
+  z-index: 1;
+  margin-bottom: 4px;
+  padding: 0 18px;
+  background: var(--ink);
+  color: var(--dark-ink);
+}
+
+.scroller {
+  container-type: inline-size;
+  height: 84px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.track {
+  --bead: clamp(33px, 9.6cqi, 58px);
+  --counted: calc(var(--bead) * 10);
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  width: max-content;
+  min-width: 100%;
+  height: 84px;
+  padding: 7px calc(50cqi - var(--counted) / 2);
+  overflow: clip;
+}
+
+.track::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 5px;
+  margin-top: -2px;
+  background: var(--wire);
+  content: "";
+}
+
+.counted {
+  position: absolute;
+  top: 4px;
+  right: calc(50cqi - var(--counted) / 2 - 5px);
+  bottom: 4px;
+  width: calc(var(--counted) + 10px);
+  border: 3px solid var(--wire);
+  border-radius: 26px;
+  background: var(--panel);
+}
+
+.thread ol {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thread li {
+  display: grid;
+  width: var(--bead);
+  height: 70px;
+  place-items: center;
+}
+
+.gap::after {
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--hole);
+  content: "";
+}
+
+.bead {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border-radius: 14px;
+  place-items: center;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.bead:focus-visible {
+  outline-offset: -3px;
+}
+
+.bead svg {
+  width: 88%;
+}
+
+.suggested::before {
+  position: absolute;
+  inset: 0 1px;
+  border-radius: 14px;
+  background: var(--ink);
+  content: "";
+}
+
+.suggested svg {
+  position: relative;
+}
+
+.suggested:focus-visible {
+  outline-color: var(--accent);
+}
+
+.bead-picture {
+  display: block;
+  overflow: visible;
+}
+
+.bead-picture .fill {
+  fill: var(--color);
+}
+
+.bead-picture > path:first-child {
+  stroke: var(--dark-ink);
+  stroke-width: 4;
+}
+
+.bead-picture text {
+  fill: var(--dark-ink);
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.white {
+  --color: #f6efe6;
+}
+.green {
+  --color: #3ccf74;
+}
+.red {
+  --color: #ff5a4d;
+}
+.blue {
+  --color: #4b9bff;
+}
+.orange {
+  --color: #ffae35;
+}
+
+/* Shapes and colors */
+
+.look {
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--ink);
+  color: var(--dark-ink);
+}
+
+.look::backdrop {
+  background: #1a0d1fcc;
+}
+
+.look h2 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.look h3 {
+  margin-top: 16px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.look p {
+  margin-top: 8px;
+}
+
+.look fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.look legend {
+  padding: 0 0 4px;
+}
+
+.look [aria-pressed] {
+  width: 52px;
+  height: 52px;
+  padding: 8px;
+  border-radius: 14px;
+}
+
+.look fieldset [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--dark-ink);
+}
+
+.look .main {
+  margin-top: 20px;
+}
+
+/* Commands */
+
+.commands {
+  display: flex;
+  justify-content: center;
+  gap: clamp(12px, 5vw, 48px);
+  padding: 16px var(--gutter) 20px;
+}
+
+.commands button {
+  position: relative;
+  width: clamp(76px, 14vh, 124px);
+  border-radius: 20px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.commands button:active {
+  transform: translateY(6px);
+}
+
+.commands svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+kbd {
+  display: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 15px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  kbd {
+    display: block;
+  }
+
+  .commands button:hover {
+    transform: translateY(-4px);
+  }
+
+  .commands button:active {
+    transform: translateY(6px);
+  }
+}
+
+/* Small screens */
+
+@media (max-width: 760px) {
+  .stage {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .robot {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 300px);
+  }
+
+  .score {
+    grid-column: 2;
+    width: 150px;
+  }
+
+  /* The happy face stays visible above the win card. */
+  .stage:has(.card) .robot {
+    padding-bottom: 156px;
+  }
+
+  .title p {
+    font-size: 17px;
+  }
+
+  .card {
+    position: absolute;
+    inset: auto 0 8px;
+    grid-area: auto;
+    width: calc(100% - 24px);
+    margin: auto;
+  }
+
+  .tools {
+    margin: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  header {
+    padding-block: 8px;
+  }
+
+  /* Still read by screen readers. */
+  header h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .tools {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .tools button {
+    padding: 0 11px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .card {
+    padding-inline: 12px;
+  }
+
+  .card button {
+    margin-inline: 0;
+    padding-inline: 16px;
+  }
+
+  .score p:first-child .label:last-child {
+    display: none;
+  }
+
+  .score strong {
+    font-size: 48px;
+  }
+
+  .commands {
+    padding-block: 10px 14px;
+  }
+}
+
+@media (max-height: 520px) {
+  header {
+    padding-block: 6px;
+  }
+
+  .stage {
+    padding-bottom: 4px;
+  }
+
+  .score strong {
+    font-size: 44px;
+  }
+
+  .commands {
+    padding-block: 6px;
+  }
+
+  .commands kbd {
+    display: none;
+  }
+
+  .card {
+    margin-top: 0;
+    padding: 8px 14px;
+  }
+
+  .card h3 {
+    font-size: 20px;
+  }
+
+  .card button {
+    margin-top: 4px;
+  }
+}
+
+@keyframes blink {
+  0%,
+  96%,
+  100% {
+    transform: none;
+  }
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes jump {
+  25%,
+  75% {
+    transform: translateY(-14%);
+  }
+  50% {
+    transform: none;
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6%) rotate(-3deg);
+  }
+  40%,
+  80% {
+    transform: translateX(6%) rotate(3deg);
+  }
+}
+
+@keyframes tilt {
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eyes {
+    animation: blink 5s infinite;
+  }
+  .cry {
+    animation: pop 0.25s ease-out;
+  }
+  .card {
+    animation: pop 0.3s ease-out;
+  }
+  .commands button {
+    transition: transform 0.12s;
+  }
+  .reaction.pleasant {
+    animation: jump 0.5s;
+  }
+  .reaction.unpleasant {
+    animation: shake 0.5s;
+  }
+  .reaction.neutral {
+    animation: tilt 0.5s;
+  }
+}
+
+/* Without the slide, a ring marks the bead that was just added. */
+@media (prefers-reduced-motion: reduce) {
+  .last {
+    box-shadow: inset 0 0 0 3px var(--ink);
+  }
 }

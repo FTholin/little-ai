@@ -2,7 +2,7 @@
 
 A web game about learning a world you cannot see. It is a new version of [Olivier Georgeon's iOS app](https://github.com/OlivierGeorgeon/IOS-AImergence).
 
-The project is just starting: the quality checks and the rules of levels 0 to 5 are in place, the game screens are not there yet. The game is in French first.
+The project is just starting: levels 0 to 5 can be played, but the home screen, the level map, saving and the 3D replay are not there yet. The game is in French first.
 
 ## Getting started
 

@@ -1,0 +1,26 @@
+let audio: AudioContext | undefined;
+
+/**
+ * Placeholder cry, made by code. One interaction always has the same cry:
+ * its pitch comes from the command, and it rises when pleasant, falls when unpleasant.
+ * Call it from a player gesture, otherwise the browser blocks the sound.
+ */
+export function cry(commandIndex: number, points: number) {
+  if (typeof AudioContext === 'undefined') return;
+  audio ??= new AudioContext();
+  const start = audio.currentTime;
+  const pitch = [420, 560, 340][commandIndex % 3] as number;
+  const oscillator = audio.createOscillator();
+  const volume = audio.createGain();
+  oscillator.type = 'triangle';
+  oscillator.frequency.setValueAtTime(pitch, start);
+  oscillator.frequency.exponentialRampToValueAtTime(
+    pitch * (points > 0 ? 1.6 : points < 0 ? 0.55 : 1),
+    start + 0.22,
+  );
+  volume.gain.setValueAtTime(0.18, start);
+  volume.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+  oscillator.connect(volume).connect(audio.destination);
+  oscillator.start();
+  oscillator.stop(start + 0.31);
+}
