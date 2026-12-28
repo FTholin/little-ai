@@ -1,4 +1,4 @@
-import { movesToWin, score } from '@game/engine';
+import { gauge, movesToWin, score } from '@game/engine';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -18,6 +18,22 @@ describe('score', () => {
           expect(score([...before, ...ten])).toBe(score(ten));
         },
       ),
+    );
+  });
+});
+
+describe('gauge', () => {
+  it('separates gains from losses', () => {
+    expect(gauge([])).toEqual({ gained: 0, lost: 0 });
+    expect(gauge([3, -10, 0, 3, -1])).toEqual({ gained: 6, lost: 11 });
+  });
+
+  it('always adds up to the score', () => {
+    fc.assert(
+      fc.property(points, (game) => {
+        const { gained, lost } = gauge(game);
+        expect(gained - lost).toBe(score(game));
+      }),
     );
   });
 });
