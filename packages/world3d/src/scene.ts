@@ -1,6 +1,7 @@
 import type { Shape } from '@game/engine';
 import {
   CircleGeometry,
+  CylinderGeometry,
   Group,
   MathUtils,
   Mesh,
@@ -12,15 +13,18 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { type Drawing, draw, recolor } from './cartoon';
 import { createRobot, EYE_HEIGHT, REACH } from './robot';
-import type { Side, Stage, Step } from './stage';
+import type { Side, Stage, Step, Tile } from './stage';
 import {
+  CAROUSEL,
   createTile,
   DISTANCE,
+  HOME,
   PAINT,
   type Paint,
   signOf,
   type TileModel,
   thicknessOf,
+  tileX as tileXOf,
 } from './tile';
 import { tokenGeometry } from './token';
 
@@ -47,8 +51,11 @@ const OUTSIDE_FOV = 32;
 const ROBOT_FOV = 68;
 const TARGET = new Vector3(0, 1.15, 0);
 /** What must always fit in the picture, from its center. */
-const HALF_HEIGHT = { near: 1.9, apart: 1.9, lying: 2.2 };
+const HALF_HEIGHT = { near: 1.9, apart: 1.9, lying: 2.2, carousel: 2.2 };
 const MARGIN = 1.35;
+/** From the robot to the far side of the carousel, both at the same distance from the center. */
+const CAROUSEL_HALF_WIDTH = 3.9;
+const GROUND = '#f3cf9a';
 /** How far the ground goes past the tiles. */
 const EDGE = 0.6;
 const TILT_LIMITS = [0.03, 1.35] as const;
@@ -99,6 +106,8 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   const tokens = new Map<Shape | undefined, Drawing>();
   let token: Drawing | null = null;
   let models: Partial<Record<Side, TileModel>> = {};
+  /** The other tiles of the carousel, by place. */
+  let ring: TileModel[] = [];
   let shown: Stage | null = null;
 
   let animation: { clips: readonly Clip[]; end: () => void } | null = null;
@@ -111,7 +120,10 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   let tilt = 0.2;
 
   function show(stage: Stage, paint: Paint) {
-    if (shown?.layout !== stage.layout) models = {};
+    if (shown?.layout !== stage.layout) {
+      models = {};
+      ring = [];
+    }
     world.clear();
     world.add(groundOf(stage.layout));
     for (const side of SIDES) {
@@ -121,6 +133,13 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
       models[side].show(tile, paint);
       world.add(models[side].root);
     }
+    stage.ring?.forEach((tile, place) => {
+      ring[place] ??= createTile('right', stage.layout);
+      if (!tile) return;
+      ring[place].show(tile, paint);
+      ring[place].turnTo(ringAngle(place));
+      world.add(ring[place].root);
+    });
     robot.root.position.set(robotX(stage), robotY(stage), 0);
     robot.root.rotation.y = headingOf(stage.robot.facing);
     robot.body.rotation.set(0, 0, 0);
@@ -135,10 +154,33 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   function groundOf(layout: Stage['layout']) {
     const width = 2 * (DISTANCE[layout] + (layout === 'lying' ? 2 : 1) * EDGE);
     const known = grounds.get(layout);
-    if (known) return known;
-    const box = new RoundedBoxGeometry(width, 0.24, 2.7, 3, 0.1);
-    const ground = draw(world, box, '#f3cf9a', { at: [0, -0.13, 0] });
+    if (known) {
+      known.rotation.y = 0;
+      return known;
+    }
+    const ground =
+      layout === 'carousel'
+        ? carouselGround()
+        : draw(world, new RoundedBoxGeometry(width, 0.24, 2.7, 3, 0.1), GROUND, {
+            at: [0, -0.13, 0],
+          });
     grounds.set(layout, ground);
+    return ground;
+  }
+
+  /** A round plate that turns, with a mark for each of its ten tiles. */
+  function carouselGround() {
+    const { center, radius, step } = CAROUSEL;
+    const plate = new CylinderGeometry(radius + EDGE, radius + EDGE, 0.24, 48);
+    const ground = draw(world, plate, GROUND, { at: [center, -0.13, 0] });
+    for (let place = 0; place < 10; place++) {
+      const [x, z] = [-radius * Math.cos(place * step), radius * Math.sin(place * step)];
+      const mark = draw(ground, new CylinderGeometry(0.3, 0.3, 0.02, 24), '#d9a866', {
+        at: [x, 0.125, z],
+        outlined: false,
+      });
+      mark.rotation.y = place * step;
+    }
     return ground;
   }
 
@@ -191,7 +233,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
     const to = { x: robotX(after), y: robotY(after) };
     const turned = headingOf(after.robot.facing);
     const heading = root.rotation.y;
-    const tileX = sign * DISTANCE[before.layout];
+    const tileX = tileXOf(toward, before.layout);
     const edge = tileX - sign * thicknessOf(before[toward]?.face ?? 'flat');
     const reach = edge - sign * REACH;
 
@@ -246,6 +288,27 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
           [560, 300, moveX(reach, from.x)],
         ];
         return { parts, contact: 440, x: edge, y: 1.1 };
+      }
+      case 'pass': {
+        const left = after.ring?.at(-1) as Tile;
+        const parts: Clip[] = [
+          [APPEAR, 220, moveX(from.x, reach)],
+          [420, 1, () => models[toward]?.setPaint(left, paint)],
+          [420, 280, moveX(reach, from.x)],
+          [
+            620,
+            480,
+            (t) => {
+              const turned = CAROUSEL.step * ease(t);
+              models[toward]?.turnTo(turned);
+              ring.forEach((model, place) => {
+                model.turnTo(ringAngle(place) + turned);
+              });
+              groundOf(before.layout).rotation.y = turned;
+            },
+          ],
+        ];
+        return { parts, contact: 420, x: edge, y: 1.1 };
       }
       case 'touch': {
         const near = from.x + (reach - from.x) * 0.72;
@@ -415,7 +478,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
     }
     const slope = Math.tan(MathUtils.degToRad(OUTSIDE_FOV / 2));
     const { layout } = shown as Stage;
-    const halfWidth = DISTANCE[layout] + MARGIN;
+    const halfWidth = (layout === 'carousel' ? CAROUSEL_HALF_WIDTH : DISTANCE[layout]) + MARGIN;
     const distance = 1 + Math.max(HALF_HEIGHT[layout], halfWidth / camera.aspect) / slope;
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - tilt, angle).add(TARGET);
     camera.lookAt(TARGET);
@@ -472,7 +535,12 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
 const headingOf = (facing: Side) => signOf(facing) * HEADING;
 
 const robotX = ({ layout, robot: { place } }: Stage) =>
-  place === 'center' ? 0 : signOf(place) * (layout === 'apart' ? NEXT_TO_TILE : DISTANCE[layout]);
+  place === 'center'
+    ? HOME[layout]
+    : signOf(place) * (layout === 'apart' ? NEXT_TO_TILE : DISTANCE[layout]);
+
+/** The next tile comes from behind the carousel, and the one just left moves to its front. */
+const ringAngle = (place: number) => -(place + 1) * CAROUSEL.step;
 
 /** The robot stands on the tile it lowered, once that tile can be seen. */
 const robotY = ({ layout, robot: { place }, ...tiles }: Stage) =>

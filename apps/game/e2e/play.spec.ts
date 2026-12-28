@@ -201,11 +201,33 @@ test('level 8 is won by naming what the robot says, which leads to the replay', 
   // Flipped tiles give no clue, so the player has to remember what comes next.
   for (const name of [eat, eat, flip, eat, eat, flip, eat]) await command(page, name).click();
   await expect(page.getByText('Niveau 8 réussi en 10 coups.')).toBeVisible();
-  await expect(page.getByText('Tu as terminé tous les niveaux')).toBeVisible();
   await page.locator('.card').getByRole('link', { name: 'Allumer la lumière' }).click();
   await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
   await command(page, flip).click();
   await expect(page.getByTestId('told')).toContainText('Il retourne la tuile sans la toucher.');
+});
+
+test('levels 9 and 10 are won by turning over every bad tile of the carousel', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('little-ai')) return;
+    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8, 8: 8 };
+    const shapes = { touch: 'square', move: 'triangle-right', flip: 'circle' };
+    const save = { version: 1, won, looks: { 10: { shapes, colors: {} } }, game: null };
+    localStorage.setItem('little-ai', JSON.stringify({ ...save, sound: false }));
+  });
+  await page.goto('/#level-9');
+  for (const id of ['9', '10']) {
+    await expect(page.getByRole('heading', { name: `Niveau ${id}` })).toBeVisible();
+    for (let pair = 0; pair < 5; pair++) {
+      await command(page, /rond/).click();
+      await playTimes(page, /triangle/, 2);
+    }
+    await expect(score(page)).toHaveText('7');
+    await playTimes(page, /triangle/, 8);
+    await expect(page.getByText(`Niveau ${id} réussi en 23 coups.`)).toBeVisible();
+    if (id === '9') await page.getByRole('link', { name: 'Niveau suivant' }).click();
+  }
+  await expect(page.getByText('Tu as terminé tous les niveaux')).toBeVisible();
 });
 
 test('no accessibility defect while playing, winning and choosing colors', async ({ page }) => {

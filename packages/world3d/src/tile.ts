@@ -24,18 +24,38 @@ const FLAT = 0.05;
 /** A lying tile is wider, to leave room for the robot. */
 const LYING_WIDTH = 1.45;
 
+export const signOf = (side: Side) => (side === 'left' ? -1 : 1);
+
 /** How far the tiles are from the middle of the scene. */
 export const DISTANCE: Readonly<Record<Stage['layout'], number>> = {
   near: 2.4,
   apart: 2.9,
   lying: 1.5,
+  carousel: 2.4,
+};
+
+/** Where the robot stands when it is in the middle: aside, if the world needs the room. */
+export const HOME: Readonly<Record<Stage['layout'], number>> = {
+  near: 0,
+  apart: 0,
+  lying: 0,
+  carousel: -2.9,
+};
+
+export const tileX = (side: Side, layout: Stage['layout']) =>
+  HOME[layout] + signOf(side) * DISTANCE[layout];
+
+/** The carousel is a circle that passes through the tile on the right of the robot. */
+export const CAROUSEL = {
+  radius: 2.5,
+  center: tileX('right', 'carousel') + 2.5,
+  /** The angle between two tiles. */
+  step: Math.PI / 5,
 };
 
 /** How far a side sticks out from the middle of the tile. */
 export const thicknessOf = (face: Tile['face']) =>
   THICKNESS / 2 + (face === 'round' ? BULGE : FLAT);
-
-export const signOf = (side: Side) => (side === 'left' ? -1 : 1);
 
 export interface TileModel {
   readonly root: Group;
@@ -47,6 +67,8 @@ export interface TileModel {
   setPaint(tile: Tile, paint: Paint): void;
   /** Puts the tile back in its place, as described. */
   show(tile: Tile, paint: Paint): void;
+  /** Moves the tile around the carousel, by an angle from the place in front of the robot. */
+  turnTo(angle: number): void;
 }
 
 /** A tile whose front looks towards the middle of the scene, or up when it lies on the ground. */
@@ -78,7 +100,7 @@ export function createTile(side: Side, layout: Stage['layout']): TileModel {
     setRoundness: (roundness) => bulge(front, roundness),
     setPaint: (tile, paint) => color(front, tile.met, paint),
     show(tile, paint) {
-      root.position.set(signOf(side) * DISTANCE[layout], lying ? THICKNESS / 2 : 0.72, 0);
+      root.position.set(tileX(side, layout), lying ? THICKNESS / 2 : 0.72, 0);
       if (lying) root.rotation.set(0, 0, Math.PI / 2);
       else root.rotation.set(0, side === 'left' ? 0 : Math.PI, 0);
       model.setSize(1);
@@ -87,6 +109,12 @@ export function createTile(side: Side, layout: Stage['layout']): TileModel {
       back.visible = tile.back !== undefined;
       bulge(back, tile.face === 'round' ? 0 : 1);
       color(back, tile.back ?? null, paint);
+    },
+    turnTo(angle) {
+      const { center, radius } = CAROUSEL;
+      root.position.x = center - radius * Math.cos(angle);
+      root.position.z = radius * Math.sin(angle);
+      root.rotation.y = Math.PI + angle;
     },
   };
   return model;

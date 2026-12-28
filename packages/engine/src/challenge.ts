@@ -46,21 +46,31 @@ function movesFrom(level: Level, stateBefore: unknown): AnyMove[] {
   }));
 }
 
+/** A level never changes, so what is computed from its rules is kept. */
+function remembered<T>(compute: (level: Level) => T) {
+  const known = new WeakMap<Level, T>();
+  return (level: Level): T => {
+    const value = known.get(level) ?? compute(level);
+    known.set(level, value);
+    return value;
+  };
+}
+
 /** Every state the world can be in, whatever the player does. */
-function reachableStates(level: Level): unknown[] {
+const reachableStates = remembered((level): readonly unknown[] => {
   const states = new Map([[JSON.stringify(level.start), level.start]]);
   // A Map also goes through what is added on the way.
   for (const state of states.values()) {
     for (const move of movesFrom(level, state)) states.set(JSON.stringify(move.state), move.state);
   }
   return [...states.values()];
-}
+});
 
 /** One move for each result that each command can give. */
-export function interactionsOf(level: Level): AnyMove[] {
+export const interactionsOf = remembered((level): readonly AnyMove[] => {
   const moves = reachableStates(level).flatMap((state) => movesFrom(level, state));
   return [...new Map(moves.map((move) => [seen([move]), move])).values()];
-}
+});
 
 /** `false` if each command always does the same thing: there is nothing to predict. */
 export const hasChallenge = (level: Level) => interactionsOf(level).length > level.commands.length;
@@ -95,7 +105,7 @@ function agreed<T>(values: readonly (T | null)[], keyOf: (value: T) => string): 
  * The beads shown can match several worlds: a question is only kept if its answer is the same in
  * all of them. It never shows more beads than needed.
  */
-export function questionsOf(level: Level): Question[] {
+export const questionsOf = remembered((level): readonly Question[] => {
   const states = reachableStates(level);
   const interactions = interactionsOf(level);
   const questions = new Map<string, Question>();
@@ -133,10 +143,11 @@ export function questionsOf(level: Level): Question[] {
     }
   }
   return [...questions.values()];
-}
+});
 
 /**
- * Two predictions worth different points, then one plan. The same seed gives the same questions.
+ * Two predictions worth different points, then one plan, or a third prediction in a level where the
+ * beads never tell the best way to start. The same seed gives the same questions.
  * Empty for a level where each command always does the same thing: there is nothing to predict.
  */
 export function drawChallenge(level: Level, seed: number): Question[] {
@@ -144,7 +155,9 @@ export function drawChallenge(level: Level, seed: number): Question[] {
   const predictions = questions.filter((question) => question.kind === 'prediction');
   const [first] = predictions;
   if (!first) return [];
-  const others = predictions.filter(({ answer }) => answer.points !== first.answer.points);
-  const plans = questions.filter((question) => question.kind === 'plan');
-  return [first, ...others.slice(0, 1), ...plans.slice(0, 1)];
+  const second = predictions.find(({ answer }) => answer.points !== first.answer.points);
+  const last =
+    questions.find((question) => question.kind === 'plan') ??
+    predictions.find((question) => question !== first && question !== second);
+  return [first, second, last].filter((question) => question !== undefined);
 }

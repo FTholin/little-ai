@@ -9,6 +9,8 @@ import {
   level6,
   level7,
   level8,
+  level9,
+  level10,
 } from '@game/levels';
 import type { Move, Side, Stage, Step, StepEvent, Tile } from './stage';
 
@@ -151,47 +153,99 @@ const backAndForth = script(level4, {
   },
 });
 
-/** Levels 5 to 8: one tile with two sides. */
-const twoSidedTile = {
+const faceOf = (side: string): Tile['face'] => (side === 'good' ? 'round' : 'flat');
+
+interface TilePlay {
+  readonly command: 'touch' | 'eat' | 'flip' | 'move';
+  readonly result: string;
+  /** The side in front of the robot, before and after the move. */
+  readonly sideBefore: string;
+  readonly side: string;
+}
+
+/** Levels 5 to 10: the robot acts on a tile with two sides. */
+function atTile({ command, result, sideBefore, side }: TilePlay, stage: Stage, move: Move): Part {
+  const back = stage.right?.back ?? null;
+  const before = meet(
+    { ...stage, right: stage.right ?? { face: 'flat', met: null, back } },
+    'right',
+    faceOf(sideBefore),
+  );
+  const shared = { toward: 'right', before } as const;
+  const event = (round: StepEvent, flat: StepEvent) => (result === 'good' ? round : flat);
+  switch (command) {
+    case 'touch': {
+      const right = { face: faceOf(side), met: move, back };
+      return {
+        ...shared,
+        gesture: 'touch',
+        event: event('touchRound', 'touchFlat'),
+        after: { ...stage, right },
+      };
+    }
+    case 'eat':
+      // The next tile stays hidden until the robot meets it.
+      return {
+        ...shared,
+        gesture: 'eat',
+        event: event('eatRound', 'eatFlat'),
+        after: IN_THE_MIDDLE,
+      };
+    case 'flip': {
+      const unseen = result === 'unseen';
+      const right = {
+        face: faceOf(side),
+        // A side that was not perceived keeps the color of the last move that met it.
+        met: unseen ? back : move,
+        back: stage.right?.met ?? null,
+      };
+      return {
+        ...shared,
+        gesture: 'flip',
+        event: unseen ? 'flipUnseen' : event('flipToRound', 'flipToFlat'),
+        after: { ...stage, right },
+      };
+    }
+    case 'move': {
+      const [next, ...others] = stage.ring as NonNullable<Stage['ring']>;
+      const left = { face: faceOf(sideBefore), met: move, back };
+      return {
+        ...shared,
+        gesture: 'pass',
+        event: event('passRound', 'passFlat'),
+        after: { ...stage, right: next, ring: [...others, left] },
+      };
+    }
+  }
+}
+
+/** Levels 5 to 8: one tile at a time. */
+const oneTile = {
   open: () => IN_THE_MIDDLE,
   step(
     play: Play<typeof level5.start, (typeof level5.commands)[number], string>,
     stage: Stage,
     move: Move,
   ): Part {
-    const { command, state, stateBefore, result } = play;
-    const faceOf = (side: string): Tile['face'] => (side === 'good' ? 'round' : 'flat');
-    const back = stage.right?.back ?? null;
-    const before = meet(
-      { ...stage, right: stage.right ?? { face: 'flat', met: null, back } },
-      'right',
-      faceOf(stateBefore.side),
-    );
-    const shared = { gesture: command, toward: 'right', before } as const;
-    const event = (round: StepEvent, flat: StepEvent) => (result === 'good' ? round : flat);
-    switch (command) {
-      case 'touch': {
-        const right = { face: faceOf(state.side), met: move, back };
-        return { ...shared, event: event('touchRound', 'touchFlat'), after: { ...stage, right } };
-      }
-      case 'eat':
-        // The next tile stays hidden until the robot meets it.
-        return { ...shared, event: event('eatRound', 'eatFlat'), after: IN_THE_MIDDLE };
-      case 'flip': {
-        const unseen = result === 'unseen';
-        const right = {
-          face: faceOf(state.side),
-          // A side that was not perceived keeps the color of the last move that met it.
-          met: unseen ? back : move,
-          back: stage.right?.met ?? null,
-        };
-        return {
-          ...shared,
-          event: unseen ? 'flipUnseen' : event('flipToRound', 'flipToFlat'),
-          after: { ...stage, right },
-        };
-      }
-    }
+    const { command, result, state, stateBefore } = play;
+    return atTile({ command, result, sideBefore: stateBefore.side, side: state.side }, stage, move);
+  },
+};
+
+/** Levels 9 and 10: ten tiles that come back. */
+const carousel = {
+  open: ([, ...others]: typeof level9.start): Stage => ({
+    ...IN_THE_MIDDLE,
+    layout: 'carousel',
+    ring: others.map(() => undefined),
+  }),
+  step(
+    play: Play<typeof level9.start, (typeof level9.commands)[number], string>,
+    stage: Stage,
+    move: Move,
+  ): Part {
+    const { command, result, state, stateBefore } = play;
+    return atTile({ command, result, sideBefore: stateBefore[0], side: state[0] }, stage, move);
   },
 };
 
@@ -201,10 +255,12 @@ const SCRIPTS: Readonly<Record<string, Script<unknown, string, string>>> = Objec
   script(level2, tippingTiles),
   script(level3, tippingTiles),
   backAndForth,
-  script(level5, twoSidedTile),
-  script(level6, twoSidedTile),
-  script(level7, twoSidedTile),
-  script(level8, twoSidedTile),
+  script(level5, oneTile),
+  script(level6, oneTile),
+  script(level7, oneTile),
+  script(level8, oneTile),
+  script(level9, carousel),
+  script(level10, carousel),
 ]);
 
 /** Ties a script to its level. The types are checked here, then forgotten as in `LEVELS`. */

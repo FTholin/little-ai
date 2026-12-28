@@ -5,8 +5,10 @@ import { RobotDrawing } from './Robot';
 
 const SIDES = ['left', 'right'] as const;
 const GROUND = 172;
-const TILE_X = { near: 150, apart: 190, lying: 110 };
-const ROBOT_X = { near: 0, apart: 62, lying: 110 };
+const TILE_X = { near: 150, apart: 190, lying: 110, carousel: 10 };
+const ROBOT_X = { near: 0, apart: 62, lying: 110, carousel: 0 };
+/** Where the robot stands in the middle: aside, to leave room for the carousel. */
+const HOME = { near: 0, apart: 0, lying: 0, carousel: -130 };
 const THICKNESS = 18;
 
 interface Props {
@@ -19,7 +21,7 @@ interface Props {
 /** The world as a drawing, for devices without 3D. It shows the same stage, without animation. */
 export function StagePicture({ stage, mood, paint, label }: Props) {
   const { layout, robot } = stage;
-  const x = robot.place === 'center' ? 0 : signOf(robot.place) * ROBOT_X[layout];
+  const x = robot.place === 'center' ? HOME[layout] : signOf(robot.place) * ROBOT_X[layout];
   const onTile = layout === 'lying' && robot.place !== 'center' && stage[robot.place];
   const y = onTile ? -THICKNESS - 4 : 0;
   return (
@@ -38,6 +40,7 @@ export function StagePicture({ stage, mood, paint, label }: Props) {
           )
         );
       })}
+      {stage.ring && <Carousel tiles={[stage.right, ...stage.ring]} paint={paint} />}
       <g transform={`translate(${x - 100} ${y})`}>
         <RobotDrawing mood={mood} />
       </g>
@@ -52,6 +55,41 @@ export function StagePicture({ stage, mood, paint, label }: Props) {
 }
 
 const signOf = (side: Side) => (side === 'left' ? -1 : 1);
+
+/** The ten tiles seen from above. The one in front of the robot is on the left, with an arrow. */
+function Carousel({
+  tiles,
+  paint,
+}: {
+  tiles: readonly (Tile | undefined)[];
+  paint: Props['paint'];
+}) {
+  return (
+    <g transform="translate(148 74)">
+      <circle className="ground" r="84" />
+      <path className="heading" d="M-34 0H-8M-26 -8L-35 0L-26 8" />
+      {tiles.map((tile, place) => {
+        const angle = (place * 36 * Math.PI) / 180;
+        const [cx, cy] = [-62 * Math.cos(angle), -62 * Math.sin(angle)];
+        const color = tile?.met ? paint(tile.met) : 'unknown';
+        const key = `place-${place}`;
+        if (!tile) return <circle key={key} className="place" cx={cx} cy={cy} r="4" />;
+        return tile.face === 'round' ? (
+          <circle key={key} className={`tile-side ${color}`} cx={cx} cy={cy} r="14" />
+        ) : (
+          <rect
+            key={key}
+            className={`tile-side ${color}`}
+            x={cx - 12}
+            y={cy - 12}
+            width="24"
+            height="24"
+          />
+        );
+      })}
+    </g>
+  );
+}
 
 /** Seen from the side, with its front to the right. */
 function TileDrawing({ tile, paint }: { tile: Tile; paint: Props['paint'] }) {

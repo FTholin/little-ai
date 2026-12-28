@@ -1,5 +1,15 @@
 import { type Level, playSequence } from '@game/engine';
-import { LEVELS, level0, level1, level2, level3, level4, level5, level8 } from '@game/levels';
+import {
+  LEVELS,
+  level0,
+  level1,
+  level2,
+  level3,
+  level4,
+  level5,
+  level8,
+  level9,
+} from '@game/levels';
 import { hasWorld, nextStep, openStage, type Stage, type Step } from '@game/world3d';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -101,6 +111,34 @@ describe('what each move shows', () => {
   });
 });
 
+describe('the carousel of levels 9 and 10', () => {
+  const round = Array<string>(10).fill('move');
+  const faces = ({ right, ring = [] }: Stage) => [right, ...ring].map((tile) => tile?.face);
+
+  it('shows a tile only once the robot has met it', () => {
+    const start = openStage(level9 as Level, level9.start);
+    expect(faces(start)).toEqual(Array(10).fill(undefined));
+    expect(events(level9, ['touch', 'move', 'move', 'flip'])).toEqual([
+      'touchFlat',
+      'passFlat',
+      'passRound',
+      'flipUnseen',
+    ]);
+    const { right, ring } = last(level9, ['touch', 'move', 'flip']);
+    expect(right).toEqual({ face: 'flat', met: null, back: null });
+    expect(ring?.at(-1)).toMatchObject({ face: 'flat', met: { command: 'move' } });
+    expect(ring?.slice(0, 8)).toEqual(Array(8).fill(undefined));
+  });
+
+  it('brings every tile back as the robot left it', () => {
+    const [first, ...others] = faces(last(level9, round));
+    expect([first, ...others]).toEqual(
+      Array.from({ length: 10 }, (_, place) => (place % 2 === 0 ? 'flat' : 'round')),
+    );
+    expect(faces(last(level9, ['flip', ...round]))).toEqual(['round', ...others]);
+  });
+});
+
 describe('every level', () => {
   const games = fc
     .constantFrom(...LEVELS)
@@ -122,14 +160,29 @@ describe('every level', () => {
           // The robot always stands where the state says, no matter when the light was turned on.
           expect(after.robot.place).toBe(openStage(level, move.state).robot.place);
           // The tile the robot met takes the color of this very move.
-          const met = step.gesture !== 'turn' && step.event !== 'flipUnseen';
-          if (after[toward] && met) expect(after[toward]?.met).toBe(move);
+          const met = step.gesture === 'pass' ? after.ring?.at(-1) : after[toward];
+          if (met && step.gesture !== 'turn' && step.event !== 'flipUnseen') {
+            expect(met.met).toBe(move);
+          }
           expect(before.layout).toBe(after.layout);
           if (['5', '6', '7', '8'].includes(level.id)) {
             const { side } = (move as unknown as { stateBefore: { side: string } }).stateBefore;
             expect(before.right?.face).toBe(side === 'good' ? 'round' : 'flat');
           }
-          const pleasant = ['pushAhead', 'pushFacing', 'pressRaised', 'firstPush', 'eatRound'];
+          if (after.ring) {
+            const { state } = move as unknown as { state: string[] };
+            [after.right, ...after.ring].forEach((tile, place) => {
+              if (tile) expect(tile.face).toBe(state[place] === 'good' ? 'round' : 'flat');
+            });
+          }
+          const pleasant = [
+            'pushAhead',
+            'pushFacing',
+            'pressRaised',
+            'firstPush',
+            'eatRound',
+            'passRound',
+          ];
           expect(pleasant.includes(step.event)).toBe(move.points > 0);
         });
       }),
