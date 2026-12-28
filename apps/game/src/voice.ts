@@ -31,25 +31,41 @@ const moment = (after: number, pitch: number, mouth: Mouth, strength: number): M
   strength,
 });
 
-/** What the robot says for each command, by its place in the level: variations on "wah". */
+/**
+ * What the robot says for each command, by its place in the level. It is always "wah": only the
+ * rhythm and the height change, so that all the cries come from the same voice.
+ */
 export const WORDS: readonly Cry[] = [
   // Wah.
   [moment(0, -6, OU, 0), moment(0.05, -5, OU, 0.6), moment(0.12, 1, A, 1)],
-  // Wee.
-  [moment(0, -4, OU, 0), moment(0.04, -3, OU, 0.6), moment(0.13, 4, I, 0.9)],
-  // Ah-oo.
-  [moment(0, 1, A, 0), moment(0.03, 2, A, 1), moment(0.14, -5, OU, 0.7)],
-  // Wah-wah.
+  // Twice.
   [
-    moment(0, -5, OU, 0),
-    moment(0.07, 0, A, 0.9),
-    moment(0.05, -5, OU, 0.25),
+    moment(0, -6, OU, 0),
+    moment(0.03, -5, OU, 0.6),
     moment(0.08, 1, A, 1),
+    moment(0.05, -6, OU, 0.1),
+    moment(0.1, 1, A, 1),
   ],
-  // Yao.
-  [moment(0, -1, I, 0), moment(0.05, 2, I, 0.6), moment(0.08, 6, A, 1), moment(0.08, 0, O, 0.8)],
-  // Woo.
-  [moment(0, -9, OU, 0), moment(0.05, -8, OU, 0.9), moment(0.15, -5, O, 0.9)],
+  // Deep and slow.
+  [moment(0, -13, OU, 0), moment(0.08, -12, OU, 0.7), moment(0.2, -6, A, 1)],
+  // Small and quick.
+  [moment(0, 0, OU, 0), moment(0.03, 1, OU, 0.6), moment(0.07, 8, A, 1)],
+  // There and back.
+  [
+    moment(0, -6, OU, 0),
+    moment(0.04, -5, OU, 0.6),
+    moment(0.1, 2, A, 1),
+    moment(0.13, -7, OU, 0.7),
+  ],
+  // Three times, higher and higher.
+  [
+    moment(0, -8, OU, 0),
+    moment(0.07, -4, A, 1),
+    moment(0.04, -6, OU, 0.1),
+    moment(0.07, -1, A, 1),
+    moment(0.04, -4, OU, 0.1),
+    moment(0.07, 2, A, 1),
+  ],
 ];
 
 /**
