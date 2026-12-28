@@ -1,0 +1,12 @@
+#!/bin/sh
+# Checks the branch name, then types and rules. The browser tests stay in the CI.
+while read -r _ local_sha remote_ref _; do
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac # Deleting a branch is allowed.
+  case "$remote_ref" in
+    refs/heads/claude/*)
+      echo 'Push refused: name the branch type/short-topic.' >&2
+      exit 1
+      ;;
+  esac
+done
+pnpm types && pnpm test

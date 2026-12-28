@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fast check before each commit.
+exec pnpm lint

@@ -9,6 +9,10 @@ Code, comments, documentation, commits and pull requests are in English. The gam
 
 Commit messages and pull requests describe the change only: no tool-generated footers, trailers or session links.
 
+## Git hooks
+
+`pnpm install` turns on the hooks in `.githooks`. They run the lint before each commit, check the commit message, then run the types and rule tests before each push. They give quick feedback and do not replace the CI, which also runs the browser tests and the security scans.
+
 ## Structure
 
 - `packages/engine`: pure rules. No display, no browser, no hidden randomness.

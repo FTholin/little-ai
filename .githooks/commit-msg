@@ -1,0 +1,10 @@
+#!/bin/sh
+# Rejects tool-generated mentions in the message or the author name.
+if grep -qiE '^co-authored-by:.*(claude|anthropic)|claude-session|claude\.ai/|generated (by|with) .*claude' "$1"; then
+  echo 'Commit refused: remove the tool-generated mentions from the message.' >&2
+  exit 1
+fi
+if git var GIT_AUTHOR_IDENT | grep -qiE '^claude|@anthropic\.com'; then
+  echo 'Commit refused: set your own git user.name and user.email first.' >&2
+  exit 1
+fi
