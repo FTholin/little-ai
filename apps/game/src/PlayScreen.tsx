@@ -12,7 +12,8 @@ import { Thread } from './Thread';
 import { signed, texts } from './texts';
 
 const GAUGE_LIMIT = 30;
-const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] as number;
+/** Only places the commands on screen: it protects nothing, so ordinary randomness is enough. */
+const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 const levelAt = (index: number) => LEVELS[index] as (typeof LEVELS)[number];
 
 export function PlayScreen() {
