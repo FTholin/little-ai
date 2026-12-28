@@ -115,6 +115,30 @@ test('dragging the thread with the mouse does not replay a bead', async ({ page,
   await expect(beads(page)).toHaveCount(40);
 });
 
+test('a tap on a slow device is not taken for a long press', async ({ page }) => {
+  await open(page);
+  const button = command(page, 'Commande 1');
+  const box = await button.boundingBox();
+  if (!box) throw new Error('The first command is not displayed');
+  // The page freezes just after the press, so the release has to wait.
+  await page.evaluate(() =>
+    window.addEventListener(
+      'pointerdown',
+      () =>
+        setTimeout(() => {
+          const end = performance.now() + 900;
+          while (performance.now() < end);
+        }, 50),
+      { capture: true, once: true },
+    ),
+  );
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(beads(page)).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
 test('the player names shapes and colors, and replays keep them', async ({ page }) => {
   await reachLevel3(page);
   await expect(command(page, /forme à choisir/)).toHaveCount(3);

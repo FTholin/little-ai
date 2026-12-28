@@ -1,6 +1,8 @@
 import { type MouseEvent, type PointerEvent, useEffect, useRef } from 'react';
 
 const LONG_PRESS_MS = 500;
+/** After a slow frame, leaves time for a release that is already waiting to be handled. */
+const RELEASE_GRACE_MS = 50;
 const MOVE_TOLERANCE = 8;
 
 /** Tells a tap from a long press. A right click or the context menu key counts as a long press. */
@@ -13,8 +15,10 @@ export function usePress(onTap: () => void, onLongPress: () => void) {
     onPointerDown(event: PointerEvent) {
       cancel();
       const timer = window.setTimeout(() => {
-        press.current.long = true;
-        onLongPress();
+        press.current.timer = window.setTimeout(() => {
+          press.current.long = true;
+          onLongPress();
+        }, RELEASE_GRACE_MS);
       }, LONG_PRESS_MS);
       press.current = { timer, x: event.clientX, y: event.clientY, long: false };
     },
