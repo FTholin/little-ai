@@ -22,3 +22,7 @@ pnpm dev
 - [Security](SECURITY.md)
 - [Credits](CREDITS.md)
 - [Technical decisions](docs/decisions)
+
+## License
+
+The code is under the [MIT license](LICENSE). Fonts and other files with their own license are listed in the [credits](CREDITS.md).
