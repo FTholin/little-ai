@@ -1,8 +1,9 @@
 import { type Game, gauge, type Level, playMove, resumeGame, score, startGame } from '@game/engine';
 import { LEVELS } from '@game/levels';
 import { hasWorld } from '@game/world3d';
-import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { cry } from './cry';
+import { HintDialog } from './HintDialog';
 import { hintFor } from './hints';
 import { LookDialog, type LookTarget } from './LookDialog';
 import { colorOf, type Look, startingLook, withColor, withShape } from './look';
@@ -12,14 +13,22 @@ import { usePress } from './press';
 import { Replay } from './Replay';
 import { Robot } from './Robot';
 import { addressOf } from './route';
-import { type Save, withGame } from './save';
+import {
+  hintsOf,
+  type Save,
+  type Theory,
+  withGame,
+  withMovePlayed,
+  withNextHint,
+  withTheory,
+} from './save';
+import { newSeed } from './seed';
 import { updateSave } from './storage';
+import { TheoryDialog } from './TheoryDialog';
 import { Thread } from './Thread';
 import { signed, texts } from './texts';
 
 const GAUGE_LIMIT = 30;
-/** Only places the commands on screen: it protects nothing, so ordinary randomness is enough. */
-const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 /** The game to show when a level opens: the saved one if it is the same level, otherwise a new one. */
 function openGame(level: Level, saved: Save['game']): { seed: number; game: Game } {
@@ -46,6 +55,7 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
   const [suggested, setSuggested] = useState<number | null>(null);
   const [series, setSeries] = useState({ current: 0, longest: 0 });
   const [target, setTarget] = useState<LookTarget | null>(null);
+  const [asking, setAsking] = useState<'hint' | 'theory' | null>(null);
   // A player who had already gone on playing after the win does not see the card again.
   const [cardClosed, setCardClosed] = useState(wonIn !== null && moves.length > wonIn);
 
@@ -59,7 +69,16 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
   const points = moves.map((move) => move.points);
   const total = score(points);
   const { gained, lost } = gauge(points);
-  const hint = hintFor(game, { replayed: series.longest, named: level.id in looks });
+  const hints = hintsOf(save, level);
+  const hint = hintFor(game, {
+    replayed: series.longest,
+    named: level.id in looks,
+    helped: hints.opened > 0,
+  });
+  // Once the light can be turned on, it explains more than any hint.
+  const canAsk = level.id in texts.help.levels && !canLight;
+  const nameOf = (command: string) =>
+    texts.commandName(game.commands.indexOf(command) + 1, look.shapes[command]);
 
   useEffect(() => updateSave((saved) => withGame(saved, seed, game)), [seed, game]);
 
@@ -77,14 +96,30 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
     setOpened({ seed, game: after });
     setSuggested(replayed === null ? null : replayed + 1);
     setSeries({ current: inSeries, longest: Math.max(series.longest, inSeries) });
+    updateSave((saved) => withMovePlayed(saved, level));
     if (sound) cry(level.commands.indexOf(command), after.moves.at(-1)?.points ?? 0);
   }
 
   const setLook = (changed: Look) =>
     updateSave((saved) => ({ ...saved, looks: { ...saved.looks, [level.id]: changed } }));
 
+  const openHint = () => updateSave((saved) => withNextHint(saved, level));
+
+  /** The first time, the player gives a theory before seeing the world. */
+  function onLight(event: MouseEvent) {
+    if (lit || level.id in save.theories) return;
+    event.preventDefault();
+    setAsking('theory');
+  }
+
+  function saveTheory(written: Theory) {
+    updateSave((saved) => withTheory(saved, level, written));
+  }
+
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || target) return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    // A digit typed in a window is not a move.
+    if (document.querySelector('dialog[open]')) return;
     // The place of the key, because digits need Shift on a French keyboard.
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
     const command = digit && game.commands[Number(digit) - 1];
@@ -104,9 +139,24 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
           <a href={addressOf.home}>{texts.home}</a>
           <a href={addressOf.levels}>{texts.allLevels}</a>
           {canLight && (
-            <a className="lamp" href={(lit ? addressOf.level : addressOf.replay)(level.id)}>
+            <a
+              className="lamp"
+              href={(lit ? addressOf.level : addressOf.replay)(level.id)}
+              onClick={onLight}
+            >
               {lit ? texts.lightOff : texts.lightOn}
             </a>
+          )}
+          {canAsk && (
+            <button
+              type="button"
+              onClick={() => {
+                if (hints.opened === 0) openHint();
+                setAsking('hint');
+              }}
+            >
+              {texts.help.ask}
+            </button>
           )}
         </nav>
         <div className="tools">
@@ -135,7 +185,14 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
           </div>
 
           {lit ? (
-            <Replay key={seed} game={game} look={look} next={next} />
+            <Replay
+              key={seed}
+              game={game}
+              look={look}
+              next={next}
+              theory={save.theories[level.id]}
+              onTheory={saveTheory}
+            />
           ) : (
             <div className="robot">
               {/* A new key restarts the reaction, even when it is the same as before. */}
@@ -177,7 +234,7 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
                 {!next && <p>{texts.lastLevel}</p>}
               </div>
               {canLight && (
-                <a className="main" href={addressOf.replay(level.id)}>
+                <a className="main" href={addressOf.replay(level.id)} onClick={onLight}>
                   {texts.lightOn}
                 </a>
               )}
@@ -234,6 +291,30 @@ export function PlayScreen({ level, lit: asked, save, kept }: Props) {
           onShape={(command, shape) => setLook(withShape(look, command, shape))}
           onColor={(move, color) => setLook(withColor(look, move, color))}
           onClose={() => setTarget(null)}
+        />
+      )}
+
+      {asking === 'hint' && (
+        <HintDialog
+          level={level}
+          hints={hints}
+          nameOf={nameOf}
+          onNext={openHint}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking === 'theory' && (
+        <TheoryDialog
+          commands={game.commands}
+          look={look}
+          theory={undefined}
+          nameOf={nameOf}
+          onSave={(written) => {
+            saveTheory(written);
+            setAsking(null);
+            window.location.hash = addressOf.replay(level.id);
+          }}
+          onClose={() => setAsking(null)}
         />
       )}
     </div>

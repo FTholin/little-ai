@@ -2,7 +2,7 @@ import { type Level, type Move, playSequence } from './level';
 import { placeCommands } from './random';
 import { movesToWin } from './score';
 
-type AnyMove = Move<unknown, string, string>;
+export type AnyMove = Move<unknown, string, string>;
 
 /** A game in progress. The same level, seed and commands always give the same game. */
 export interface Game {

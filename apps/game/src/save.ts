@@ -2,7 +2,12 @@ import type { Color, Game, Level, Shape } from '@game/engine';
 import { LEVELS } from '@game/levels';
 import { COLORS, type Look, SHAPES } from './look';
 
-const VERSION = 1;
+const VERSION = 2;
+export const THEORY_LENGTH = 90;
+/** Moves to play before the next hint can be opened. */
+export const HINT_WAIT = 3;
+export const HINT_COUNT = 3;
+export const QUESTION_COUNT = 3;
 
 /** Everything the game remembers between two visits. */
 export interface Save {
@@ -17,9 +22,32 @@ export interface Save {
     readonly commands: readonly string[];
   } | null;
   readonly sound: boolean;
+  /** What the player thinks each command does, by level. Empty when they chose not to answer. */
+  readonly theories: Readonly<Record<string, Theory>>;
+  /** Hints opened, by level. */
+  readonly hints: Readonly<Record<string, OpenedHints>>;
+  /** Most right answers in the challenge of each level. */
+  readonly challenges: Readonly<Record<string, number>>;
 }
 
-export const EMPTY_SAVE: Save = { won: {}, looks: {}, game: null, sound: true };
+/** A sentence written by the player for each command. A missing one was left blank. */
+export type Theory = Readonly<Record<string, string>>;
+
+export interface OpenedHints {
+  readonly opened: number;
+  /** Moves still to play before the next one. */
+  readonly wait: number;
+}
+
+export const EMPTY_SAVE: Save = {
+  won: {},
+  looks: {},
+  game: null,
+  sound: true,
+  theories: {},
+  hints: {},
+  challenges: {},
+};
 
 export const levelOf = (id: string) => LEVELS.find((level) => level.id === id);
 
@@ -39,6 +67,38 @@ export function withGame(save: Save, seed: number, { level, moves, wonIn }: Game
   };
 }
 
+const NO_HINT: OpenedHints = { opened: 0, wait: 0 };
+export const hintsOf = (save: Save, level: Level) => save.hints[level.id] ?? NO_HINT;
+
+/** Opens the next hint, unless there are still moves to play before it. */
+export function withNextHint(save: Save, level: Level): Save {
+  const { opened, wait } = hintsOf(save, level);
+  if (wait > 0 || opened >= HINT_COUNT) return save;
+  return { ...save, hints: { ...save.hints, [level.id]: { opened: opened + 1, wait: HINT_WAIT } } };
+}
+
+/** Counts one more move towards the next hint. */
+export function withMovePlayed(save: Save, level: Level): Save {
+  const { opened, wait } = hintsOf(save, level);
+  if (wait === 0) return save;
+  return { ...save, hints: { ...save.hints, [level.id]: { opened, wait: wait - 1 } } };
+}
+
+/** Remembers what the player wrote, without the blank answers. */
+export function withTheory(save: Save, level: Level, written: Theory): Save {
+  const theory = Object.fromEntries(
+    Object.entries(written)
+      .map(([command, text]) => [command, text.trim().slice(0, THEORY_LENGTH).trim()] as const)
+      .filter(([, text]) => text !== ''),
+  );
+  return { ...save, theories: { ...save.theories, [level.id]: theory } };
+}
+
+export function withChallenge(save: Save, level: Level, right: number): Save {
+  const best = Math.max(right, save.challenges[level.id] ?? 0);
+  return { ...save, challenges: { ...save.challenges, [level.id]: best } };
+}
+
 export const writeSave = (save: Save) => JSON.stringify({ version: VERSION, ...save });
 
 /**
@@ -46,19 +106,57 @@ export const writeSave = (save: Save) => JSON.stringify({ version: VERSION, ...s
  * Returns `null` for a save made by a newer version of the game, which must not be overwritten.
  */
 export function readSave(text: string | null): Save | null {
-  const data = record(parse(text));
+  const data = record(upgrade(parse(text)));
   if (typeof data.version === 'number' && data.version > VERSION) return null;
   return {
     won: Object.fromEntries(Object.entries(record(data.won)).filter(isWin)),
-    looks: Object.fromEntries(
-      LEVELS.flatMap((level) => {
-        const look = readLook(level, record(data.looks)[level.id]);
-        return look ? [[level.id, look]] : [];
-      }),
-    ),
+    looks: byLevel(data.looks, readLook),
     game: readGame(record(data.game)),
     sound: data.sound !== false,
+    theories: byLevel(data.theories, readTheory),
+    hints: byLevel(data.hints, readHints),
+    challenges: byLevel(data.challenges, (_, right) =>
+      isCount(right, QUESTION_COUNT) ? right : null,
+    ),
   };
+}
+
+/** Version 1 had no theories, hints or challenges. */
+function upgrade(data: unknown): unknown {
+  if (record(data).version !== 1) return data;
+  return { theories: {}, hints: {}, challenges: {}, ...record(data), version: 2 };
+}
+
+/** Reads one part of the save level by level, without the damaged ones. */
+function byLevel<T>(values: unknown, read: (level: Level, value: unknown) => T | null) {
+  return Object.fromEntries(
+    LEVELS.flatMap((level) => {
+      const value = read(level, record(values)[level.id]);
+      return value === null ? [] : [[level.id, value] as const];
+    }),
+  );
+}
+
+const isCount = (value: unknown, most: number): value is number =>
+  Number.isInteger(value) && Number(value) >= 0 && Number(value) <= most;
+
+function readTheory(level: Level, value: unknown): Theory | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const valid = Object.entries(value).every(
+    ([command, text]) =>
+      level.commands.includes(command) &&
+      typeof text === 'string' &&
+      text !== '' &&
+      text === text.trim() &&
+      text.length <= THEORY_LENGTH,
+  );
+  return valid ? Object.fromEntries(Object.entries(value)) : null;
+}
+
+function readHints(_: Level, value: unknown): OpenedHints | null {
+  const { opened, wait } = record(value);
+  if (!isCount(opened, HINT_COUNT) || !isCount(wait, HINT_WAIT)) return null;
+  return { opened, wait };
 }
 
 const MAX_FILE_SIZE = 1_000_000;
@@ -67,7 +165,7 @@ const MAX_FILE_SIZE = 1_000_000;
 export function importSave(text: string): Save | null {
   if (text.length > MAX_FILE_SIZE) return null;
   const save = readSave(text);
-  return save && same(JSON.parse(writeSave(save)), parse(text)) ? save : null;
+  return save && same(JSON.parse(writeSave(save)), upgrade(parse(text))) ? save : null;
 }
 
 function same(expected: unknown, given: unknown): boolean {

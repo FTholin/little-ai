@@ -1,6 +1,8 @@
 import type { Color, Shape } from '@game/engine';
 import type { StepEvent } from '@game/world3d';
 
+type NameOf = (command: string) => string;
+
 const SHAPES: Partial<Record<Shape, string>> = {
   circle: 'rond',
   square: 'carré',
@@ -64,7 +66,7 @@ export const texts = {
     erase: 'Tout effacer',
     eraseTitle: 'Tout effacer ?',
     eraseText:
-      'Tes niveaux réussis, tes formes et tes couleurs seront perdus. On ne pourra pas les retrouver.',
+      'Tes niveaux réussis, tes théories, tes formes et tes couleurs seront perdus. On ne pourra pas les retrouver.',
     eraseConfirm: 'Oui, tout effacer',
     cancel: 'Annuler',
     erased: 'Ta progression est effacée.',
@@ -88,7 +90,7 @@ export const texts = {
     code: 'Voir le code du jeu',
     privacy: 'Tes données',
     privacyText: [
-      'Ta progression reste dans ce navigateur. Le jeu ne demande pas de compte, ne te suit pas et n’envoie rien.',
+      'Ta progression et tes théories restent dans ce navigateur. Le jeu ne demande pas de compte, ne te suit pas et n’envoie rien.',
       'Exporte-la dans un fichier pour la retrouver sur un autre appareil. Un fichier importé remplace la progression de celui-ci.',
     ],
   },
@@ -173,7 +175,135 @@ export const texts = {
         `Une tuile de chaque côté : ${name('goLeft')} pour la gauche, ${name('goRight')} pour la droite. Chacune n’est bonne qu’une fois, puis elle se regonfle quand il part. Il faut accepter le trajet.`,
       '5': (name) =>
         `Une tuile à deux faces : ${name('touch')} la touche, ${name('eat')} la mange, ${name('flip')} la retourne. Toucher d’abord évite les mauvaises surprises.`,
-    } as Readonly<Record<string, (name: (command: string) => string) => string>>,
+    } as Readonly<Record<string, (name: NameOf) => string>>,
+  },
+  /** Three hints per level, from vague to precise. None of them gives the solution. */
+  help: {
+    ask: 'Indice',
+    title: 'Un petit indice',
+    resume: 'Je continue',
+    next: 'Encore un indice',
+    wait: (moves: number) =>
+      `Joue encore ${moves} coup${moves > 1 ? 's' : ''} pour ouvrir l’indice suivant.`,
+    last: 'C’était le dernier indice. Tu as tout pour trouver.',
+    levels: {
+      '1': (name) => [
+        'Une commande ne lui fait ni plaisir ni mal. Et pourtant, elle change quelque chose.',
+        `Joue ${name('turnAround')}, puis regarde si les autres commandes lui plaisent toujours autant.`,
+        `Trouve une commande qu’il aime. Que se passe-t-il si tu la rejoues sans toucher à la commande qui change tout ?`,
+      ],
+      '2': () => [
+        'La même commande peut lui plaire, puis lui déplaire. Qu’est-ce qui a changé entre les deux ?',
+        'Ne regarde pas une bille toute seule. Regarde-la avec celle d’avant.',
+        'Quand il dit « Aïe ! », compare ce que tu viens de jouer avec ton coup d’avant. Et quand il adore ?',
+      ],
+      '3': (name) => [
+        'Tout se ressemble ? Donne une couleur à chaque réaction, puis cherche ce qui se répète.',
+        'Une commande le laisse toujours indifférent. Trouve-la et donne-lui une forme.',
+        `Joue ${name('leftTile')} deux fois de suite. Puis recommence, en jouant ${name('jump')} entre les deux.`,
+      ],
+      '4': () => [
+        'Ici, un plaisir se prépare. Regarde ce que tu as joué juste avant.',
+        'Joue la même commande quatre fois de suite. À quel moment a-t-il adoré ?',
+        'Juste après un « Il adore ! », insister ne marche pas. Que faut-il accepter pour en avoir un autre ?',
+      ],
+      '5': (name) => [
+        'Quelle commande peux-tu répéter sans que rien ne change ?',
+        `Joue ${name('touch')}, regarde la couleur de sa bille, puis essaie ${name('eat')}. Recommence plusieurs fois.`,
+        'Une couleur annonce une bonne surprise, l’autre une mauvaise. Quelle commande fait passer de l’une à l’autre ?',
+      ],
+    } as Readonly<Record<string, (name: NameOf) => readonly string[]>>,
+  },
+  theory: {
+    open: 'Ma théorie',
+    title: 'Quelle est ta théorie\u00a0?',
+    help: 'Avant d’allumer, dis ce que fait chaque commande, avec tes mots.',
+    placeholder: 'Je crois que…',
+    skip: 'Je ne sais pas encore',
+    compare: 'Ta théorie et la réalité',
+    mine: (text: string) => `Tu pensais : « ${text} »`,
+    none: 'Tu n’avais pas encore d’idée.',
+    reality: 'En vrai :',
+    edit: 'Changer ma théorie',
+    save: 'Garder ma théorie',
+    /** What each command does, whatever the state of the world. */
+    real: {
+      '0': {
+        forward: 'il avance et pousse la tuile ronde.',
+        backward: 'il recule contre la tuile plate.',
+      },
+      '1': {
+        goLeft: 'il va vers la tuile de gauche. Il aime ça seulement s’il regarde à gauche.',
+        goRight: 'il va vers la tuile de droite. Il aime ça seulement s’il regarde à droite.',
+        turnAround: 'il se retourne, sans rien toucher.',
+      },
+      '2': {
+        leftTile: 'il saute sur la tuile de gauche. Elle s’enfonce, et celle de droite se lève.',
+        rightTile: 'il saute sur la tuile de droite. Elle s’enfonce, et celle de gauche se lève.',
+      },
+      '3': {
+        leftTile: 'il saute sur la tuile de gauche. Elle s’enfonce, et celle de droite se lève.',
+        rightTile: 'il saute sur la tuile de droite. Elle s’enfonce, et celle de gauche se lève.',
+        jump: 'il fait un grand saut. Ensuite, les deux tuiles sont de nouveau levées.',
+      },
+      '4': {
+        goLeft: 'il va à gauche. S’il y est déjà, il pousse la tuile, qui n’est bonne qu’une fois.',
+        goRight:
+          'il va à droite. S’il y est déjà, il pousse la tuile, qui n’est bonne qu’une fois.',
+      },
+      '5': {
+        touch: 'il touche la tuile, sans rien changer.',
+        eat: 'il mange la tuile. La face ronde est délicieuse, la face plate est très mauvaise.',
+        flip: 'il retourne la tuile.',
+      },
+    } as Readonly<Record<string, Readonly<Record<string, string>>>>,
+  },
+  challenge: {
+    open: 'Relever le défi',
+    title: (id: string) => `Défi du niveau ${id}`,
+    lightAgain: 'Rallumer la lumière',
+    progress: (question: number, questions: number) => `Question ${question} sur ${questions}`,
+    recolored:
+      'Deux réactions différentes avaient la même couleur. Pour ce défi, elles en ont chacune une.',
+    shown: 'Il vient de faire',
+    bead: (name: string, color: string, points: string) => `${name}, ${color}, ${points}`,
+    predict: (name: string) => `Si tu joues ${name} maintenant, quelle bille vient ensuite ?`,
+    plan: 'Tu as deux coups pour gagner le plus de points. Par quelle commande commences-tu ?',
+    right: 'Oui !',
+    wrong: 'Pas cette fois.',
+    next: 'Question suivante',
+    result: 'Voir mon résultat',
+    done: 'Résultat',
+    score: (right: number, questions: number) => `${right} sur ${questions}.`,
+    perfect: 'Tu as vraiment compris ce monde, ce n’était pas de la chance.',
+    retry: 'Rallume la lumière pour revoir ce qui se passe, ou retente ta chance.',
+    best: (right: number, questions: number) => `Ton record : ${right} sur ${questions}.`,
+    again: 'Refaire le défi',
+    /** Said after what happened, whether the answer was right or wrong. */
+    whyPredict: {
+      '1': (name) =>
+        `Il aime aller là où il regarde, et il change de côté avec ${name('turnAround')}.`,
+      '2': () => 'Quand une tuile s’enfonce, l’autre se lève.',
+      '3': (name) =>
+        `Quand une tuile s’enfonce, l’autre se lève. Avec ${name('jump')}, les deux se lèvent.`,
+      '4': () => 'Le trajet est toujours pénible, et une tuile n’est bonne qu’une fois.',
+      '5': (name) =>
+        `La face change avec ${name('flip')}, et les nouvelles tuiles alternent : une bonne, une mauvaise.`,
+    } as Readonly<Record<string, (name: NameOf) => string>>,
+    whyPlan: {
+      '1': (name, best) =>
+        `Il regarde déjà du bon côté pour aimer ${name(best)} deux fois de suite.`,
+      '2': (name, best) =>
+        `Avec ${name(best)}, il saute sur la tuile levée. L’autre se lève alors pour le coup suivant.`,
+      '3': (name, best) =>
+        `Avec ${name(best)}, il saute sur la tuile levée. L’autre se lève alors pour le coup suivant.`,
+      '4': (name, best) =>
+        `La tuile où il se trouve est déjà aplatie. Le trajet avec ${name(best)} coûte un point, puis l’autre tuile en rapporte trois.`,
+      '5': (name, best) =>
+        best === 'eat'
+          ? 'Cette tuile et la suivante sont toutes les deux du bon côté : il peut se régaler deux fois.'
+          : `La tuile est du mauvais côté. La retourner avec ${name(best)} coûte un point, puis il se régale.`,
+    } as Readonly<Record<string, (name: NameOf, best: string) => string>>,
   },
   next: 'Niveau suivant',
   stay: 'Continuer ici',
@@ -192,9 +322,12 @@ export const texts = {
     goal: 'Le score additionne les dix dernières billes. Amène-le jusqu’à 10.',
     replay: 'Tu peux aussi toucher une bille du fil pour rejouer son geste.',
     sequence: 'Touche une bille, puis celle qui s’éclaire, pour rejouer toute une suite.',
+    ask: 'Tu hésites ? Le bouton « Indice » t’aide sans donner la solution.',
     name: 'Tout se ressemble ? Appuie longtemps sur une commande ou une bille pour choisir sa forme ou sa couleur.',
   },
 };
 
 export const signed = (points: number) =>
   points > 0 ? `+${points}` : points < 0 ? `−${-points}` : '0';
+
+export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

@@ -6,10 +6,15 @@ export interface Tried {
   /** Longest series of beads replayed in a row. */
   readonly replayed: number;
   readonly named: boolean;
+  /** A hint has been opened. */
+  readonly helped: boolean;
 }
 
 /** The gesture to present now, or `null`. It disappears as soon as it has been done. */
-export function hintFor({ level, moves, wonIn }: Game, { replayed, named }: Tried): string | null {
+export function hintFor(
+  { level, moves, wonIn }: Game,
+  { replayed, named, helped }: Tried,
+): string | null {
   const { hints } = texts;
   if (wonIn !== null) return null;
   switch (level.id) {
@@ -23,6 +28,8 @@ export function hintFor({ level, moves, wonIn }: Game, { replayed, named }: Trie
       return moves.length >= 3 && replayed < 2 ? hints.sequence : null;
     case '3':
       return moves.length >= 2 && !named ? hints.name : null;
+    case '5':
+      return moves.length >= 5 && !helped ? hints.ask : null;
     default:
       return null;
   }

@@ -1,4 +1,4 @@
-import type { Game, Level } from '@game/engine';
+import { type Game, hasChallenge, type Level } from '@game/engine';
 import { nextStep, openStage, type Step } from '@game/world3d';
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { colorOf, type Look } from './look';
@@ -6,6 +6,8 @@ import { moodOf } from './mood';
 import type { Replay3d } from './replay3d';
 import { addressOf } from './route';
 import { StagePicture } from './StagePicture';
+import type { Theory } from './save';
+import { CompareDialog } from './TheoryDialog';
 import { texts } from './texts';
 
 type Move = Game['moves'][number];
@@ -18,10 +20,12 @@ interface Props {
   game: Game;
   look: Look;
   next: Level | undefined;
+  theory: Theory | undefined;
+  onTheory: (written: Theory) => void;
 }
 
 /** The world with the light on. It only shows the moves played since it was opened. */
-export function Replay({ game, look, next }: Props) {
+export function Replay({ game, look, next, theory, onTheory }: Props) {
   const { level, moves } = game;
   const [opened] = useState(moves.length);
   const steps = useMemo(() => {
@@ -48,6 +52,7 @@ export function Replay({ game, look, next }: Props) {
 
   const box = useRef<HTMLDivElement>(null);
   const [world, setWorld] = useState<Replay3d | 'loading' | 'none'>('loading');
+  const [comparing, setComparing] = useState(false);
   const [inside, setInside] = useState(false);
   const animated = useRef(0);
   const ready = typeof world === 'object' ? world : null;
@@ -161,11 +166,34 @@ export function Replay({ game, look, next }: Props) {
             <p>{texts.replay.left(left.map(nameOf))}</p>
           </>
         ) : (
-          <a className="main" href={next ? addressOf.level(next.id) : addressOf.levels}>
-            {texts.replay.understood}
-          </a>
+          <>
+            <div className="more">
+              <button type="button" className="plain" onClick={() => setComparing(true)}>
+                {texts.theory.open}
+              </button>
+              {hasChallenge(level) && (
+                <a className="plain" href={addressOf.challenge(level.id)}>
+                  {texts.challenge.open}
+                </a>
+              )}
+            </div>
+            <a className="main" href={next ? addressOf.level(next.id) : addressOf.levels}>
+              {texts.replay.understood}
+            </a>
+          </>
         )}
       </div>
+      {comparing && (
+        <CompareDialog
+          level={level.id}
+          commands={game.commands}
+          look={look}
+          theory={theory}
+          nameOf={nameOf}
+          onSave={onTheory}
+          onClose={() => setComparing(false)}
+        />
+      )}
     </>
   );
 }
