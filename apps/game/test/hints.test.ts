@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { hintFor } from '../src/hints';
 import { texts } from '../src/texts';
 
-const nothing = { replayed: 0, named: false };
+const nothing = { replayed: 0, named: false, helped: false };
 const after = (level: Parameters<typeof startGame>[0], commands: string[]) =>
   commands.reduce(playMove, startGame(level, 1));
 
@@ -31,6 +31,9 @@ it('removes a hint once its gesture is done', () => {
   expect(hintFor(three, { ...nothing, named: true })).toBeNull();
 });
 
-it('says nothing in level 5', () => {
+it('points to the hints in level 5, until one is opened', () => {
   expect(hintFor(after(level5, []), nothing)).toBeNull();
+  const five = after(level5, Array(5).fill('touch'));
+  expect(hintFor(five, nothing)).toBe(texts.hints.ask);
+  expect(hintFor(five, { ...nothing, helped: true })).toBeNull();
 });

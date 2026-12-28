@@ -43,6 +43,8 @@ test('the first win turns the light on, and understanding leads to the next leve
     .getByRole('region', { name: 'Little AI est heureux !' })
     .getByRole('link', { name: 'Allumer la lumière' })
     .click();
+  // The first time, the player is asked for a theory.
+  await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
   await expect(page).toHaveURL(/#replay-0$/);
   await expect(told(page)).toContainText('La lumière est allumée.');
   await expect(command(page, /^J’ai compris/)).toBeDisabled();
@@ -77,6 +79,7 @@ test('the back button turns the light off and keeps the game', async ({ page }) 
   await page.goto('/#level-2');
   await page.keyboard.press('Digit1');
   await link(page, 'Allumer la lumière').click();
+  await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
   await expect(told(page)).toContainText('La lumière est allumée.');
   await page.keyboard.press('Digit1');
   // The world goes on from where it was: this tile was already lowered.

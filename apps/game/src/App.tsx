@@ -1,5 +1,7 @@
+import { hasChallenge } from '@game/engine';
 import { useEffect, useRef } from 'react';
 import { AboutScreen } from './AboutScreen';
+import { ChallengeScreen } from './ChallengeScreen';
 import { HomeScreen } from './HomeScreen';
 import { LevelsScreen } from './LevelsScreen';
 import { Patterns } from './Pictures';
@@ -42,8 +44,18 @@ function screenFor(hash: string, stored: ReturnType<typeof useSave>) {
     case 'levels':
       return <LevelsScreen {...stored} />;
     case 'level':
-    case 'replay': {
+    case 'replay':
+    case 'challenge': {
       const level = levelOf(route.id);
+      // Like the light, the challenge comes after the win. Before it, the link leads to the level.
+      if (
+        route.screen === 'challenge' &&
+        level &&
+        level.id in stored.save.won &&
+        hasChallenge(level)
+      ) {
+        return <ChallengeScreen key={level.id} level={level} save={stored.save} />;
+      }
       // A link to a closed level leads to the map, which explains how to open it.
       return level && isOpen(level, stored.save) ? (
         <PlayScreen key={level.id} level={level} lit={route.screen === 'replay'} {...stored} />

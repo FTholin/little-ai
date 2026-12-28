@@ -13,4 +13,4 @@ Date: December 28, 2026
 
 ## When the format changes
 
-Raise the version in `apps/game/src/save.ts`, convert older saves in `readSave`, and add a test with a real save of the older version. Version 1 is the first one, so there is nothing to convert yet.
+Raise the version in `apps/game/src/save.ts`, convert older saves in `readSave`, and add a test with a real save of the older version. Version 2 added what decision 4 describes.

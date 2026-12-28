@@ -1,5 +1,5 @@
 import type { Color, Game, Shape } from '@game/engine';
-import { useEffect, useRef } from 'react';
+import { Dialog } from './Dialog';
 import { COLORS, colorOf, interactionOf, type Look, SHAPES } from './look';
 import { moodOf } from './mood';
 import { BeadPicture } from './Pictures';
@@ -20,11 +20,6 @@ interface Props {
 }
 
 export function LookDialog({ game, look, target, onShape, onColor, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   const everything = !target.command && !target.move;
   const commands = everything ? game.commands : target.command ? [target.command] : [];
   // One line per interaction met so far, in the order they were discovered.
@@ -34,8 +29,7 @@ export function LookDialog({ game, look, target, onShape, onColor, onClose }: Pr
     texts.command(game.commands.indexOf(command) + 1, texts.shape(look.shapes[command]));
 
   return (
-    <dialog className="look" ref={dialog} onClose={onClose} aria-labelledby="look-title">
-      <h2 id="look-title">{texts.look}</h2>
+    <Dialog title={texts.look} onClose={onClose}>
       {everything && <p>{texts.lookHelp}</p>}
       {commands.length > 0 && <h3>{texts.lookShapes}</h3>}
       {commands.map((command) => (
@@ -78,9 +72,9 @@ export function LookDialog({ game, look, target, onShape, onColor, onClose }: Pr
           </fieldset>
         );
       })}
-      <button type="button" className="main" onClick={() => dialog.current?.close()}>
+      <button type="button" className="main" onClick={onClose}>
         {texts.close}
       </button>
-    </dialog>
+    </Dialog>
   );
 }

@@ -1,4 +1,5 @@
-import type { Color, Game, Level, Shape } from '@game/engine';
+import { type Color, type Game, interactionsOf, type Level, type Shape } from '@game/engine';
+import { type Mood, moodOf } from './mood';
 
 type Move = Pick<Game['moves'][number], 'command' | 'result'>;
 
@@ -35,4 +36,27 @@ export function withShape(look: Look, command: string, shape: Shape): Look {
   if (owner) shapes[owner] = shapes[command];
   shapes[command] = shape;
   return { ...look, shapes };
+}
+
+const MOOD_COLORS: Record<Mood, Color> = {
+  pleasant: 'green',
+  unpleasant: 'red',
+  neutral: 'orange',
+};
+
+/** The look of the challenge, where two results of one command never share a color. */
+export function distinctLook(level: Level, look: Look): Look {
+  const interactions = interactionsOf(level);
+  return level.commands.reduce((before, command) => {
+    const moves = interactions.filter((move) => move.command === command);
+    const colors = new Set(moves.map((move) => colorOf(level, before, move)));
+    if (colors.size === moves.length) return before;
+    const free = new Set(COLORS);
+    return moves.reduce((changed, move) => {
+      const wanted = MOOD_COLORS[moodOf(move.points)];
+      const color = free.has(wanted) ? wanted : ([...free].at(-1) as Color);
+      free.delete(color);
+      return withColor(changed, move, color);
+    }, before);
+  }, look);
 }

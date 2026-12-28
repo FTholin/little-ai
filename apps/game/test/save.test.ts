@@ -3,20 +3,35 @@ import { LEVELS, level0, level1, level3 } from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { startingLook, withColor, withShape } from '../src/look';
-import { EMPTY_SAVE, importSave, isOpen, readSave, withGame, writeSave } from '../src/save';
+import {
+  EMPTY_SAVE,
+  hintsOf,
+  importSave,
+  isOpen,
+  readSave,
+  withChallenge,
+  withGame,
+  withMovePlayed,
+  withNextHint,
+  withTheory,
+  writeSave,
+} from '../src/save';
 
 const play = (commands: readonly string[]) => resumeGame(level0, 7, commands);
 const forward = (times: number) => Array<string>(times).fill('forward');
 const read = (data: unknown) => readSave(JSON.stringify(data));
 
 describe('save', () => {
-  it('gives back the game, the wins, the looks and the sound', () => {
+  it('gives back everything it was given', () => {
     const colored = withColor(startingLook(level3), { command: 'jump', result: 'neutral' }, 'blue');
     const look = withShape(colored, 'jump', 'circle');
     const save = {
       ...withGame(EMPTY_SAVE, 7, play(forward(10))),
       looks: { '3': look },
       sound: false,
+      theories: { '0': { forward: '<b>Il avance</b>' }, '1': {} },
+      hints: { '1': { opened: 2, wait: 1 } },
+      challenges: { '1': 3 },
     };
     expect(save.won).toEqual({ '0': 10 });
     expect(readSave(writeSave(save))).toEqual(save);
@@ -74,12 +89,25 @@ describe('save', () => {
         '4': { shapes: {}, colors: { 'unknown/neutral': 'red' } },
       },
       game: { level: '0', seed: 7, commands: ['forward', 'fly'] },
+      theories: {
+        '0': { forward: 'x'.repeat(91) },
+        '1': {},
+        '2': { unknown: 'x' },
+        '3': { jump: 3 },
+        '4': ['x'],
+        '5': { eat: '  ' },
+      },
+      hints: { '1': { opened: 1, wait: 0 }, '2': { opened: 4, wait: 0 }, '3': { opened: 1 } },
+      challenges: { '1': 4, '2': '3', '3': 0 },
     });
     expect(save).toEqual({
       won: { '0': 10, '6': 8 },
       looks: { '3': { shapes: { jump: 'circle' }, colors: { 'jump/neutral': 'red' } } },
       game: null,
       sound: true,
+      theories: { '1': {} },
+      hints: { '1': { opened: 1, wait: 0 } },
+      challenges: { '3': 0 },
     });
   });
 
@@ -88,7 +116,10 @@ describe('save', () => {
     const valid = JSON.parse(writeSave(save));
     expect(importSave(JSON.stringify(valid, null, 2))).toEqual(save);
     const hostile = [
-      { ...valid, version: 2 },
+      { ...valid, version: 3 },
+      { ...valid, theories: { '0': { forward: 'x'.repeat(91) } } },
+      { ...valid, hints: { '1': { opened: 1, wait: 0, extra: 1 } } },
+      { ...valid, challenges: { '1': 4 } },
       { ...valid, version: '1' },
       { ...valid, extra: '<script>' },
       { ...valid, won: { '0': 10, '1': '10' } },
@@ -108,13 +139,58 @@ describe('save', () => {
     }
   });
 
+  it('reads and imports a real save of version 1', () => {
+    const old =
+      '{"version":1,"won":{"0":10},"looks":{"0":{"shapes":{"forward":"circle","backward":"square"},"colors":{"forward/pleasant":"blue"}}},"game":{"level":"1","seed":42,"commands":["goLeft","turnAround"]},"sound":false}';
+    const save = importSave(old);
+    expect(save).toEqual(readSave(old));
+    expect(save).toMatchObject({ won: { '0': 10 }, sound: false, theories: {}, hints: {} });
+    expect(save?.game?.commands).toEqual(['goLeft', 'turnAround']);
+    expect(JSON.parse(writeSave(save ?? EMPTY_SAVE)).version).toBe(2);
+  });
+
+  it('opens a hint right away, then one after every three moves', () => {
+    let save = withNextHint(EMPTY_SAVE, level1);
+    expect(hintsOf(save, level1)).toEqual({ opened: 1, wait: 3 });
+    expect(withNextHint(save, level1)).toBe(save);
+    for (const opened of [2, 3]) {
+      for (let move = 0; move < 3; move++) save = withMovePlayed(save, level1);
+      save = withNextHint(save, level1);
+      expect(hintsOf(save, level1).opened).toBe(opened);
+    }
+    for (let move = 0; move < 5; move++) save = withMovePlayed(save, level1);
+    expect(withNextHint(save, level1)).toBe(save);
+    expect(hintsOf(save, level3)).toEqual({ opened: 0, wait: 0 });
+  });
+
+  it('keeps a theory as it was written, without its blank answers', () => {
+    const save = withTheory(EMPTY_SAVE, level0, { forward: ' <i>oui</i> ', backward: '  ' });
+    expect(save.theories).toEqual({ '0': { forward: '<i>oui</i>' } });
+    expect(importSave(writeSave(save))).toEqual(save);
+    const long = withTheory(EMPTY_SAVE, level0, { forward: `${'x'.repeat(89)} ${'y'.repeat(9)}` });
+    expect(importSave(writeSave(long))).toEqual(long);
+  });
+
+  it('keeps the best result of a challenge', () => {
+    const save = withChallenge(withChallenge(EMPTY_SAVE, level1, 2), level1, 1);
+    expect(save.challenges).toEqual({ '1': 2 });
+  });
+
   it('refuses a save from a newer version, so that it is not overwritten', () => {
-    expect(read({ version: 2 })).toBeNull();
+    expect(read({ version: 3 })).toBeNull();
   });
 
   it('never fails, whatever the browser gives back', () => {
     const part = fc.jsonValue();
-    const shaped = fc.record({ version: fc.constant(1), won: part, looks: part, game: part });
+    const shaped = fc.record({
+      version: fc.constantFrom(1, 2),
+      won: part,
+      looks: part,
+      game: part,
+      theories: fc.dictionary(fc.constantFrom('0', '1'), part),
+      hints: fc.dictionary(fc.constantFrom('0', '1'), part),
+      challenges: part,
+    });
     fc.assert(
       fc.property(
         fc.oneof(

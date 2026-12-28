@@ -57,6 +57,16 @@ In "to be named" levels, all shapes and colors are neutral at the start. It is u
 - Dragging rotates the camera. A button switches between the outside view and the robot's view.
 - The "Got it" button becomes active once each command has been tried at least once.
 
+### Hints, theory and challenge
+
+Winning is possible without understanding. These tools help, and never block progress. Level 0 only has the theory.
+
+- **Hints:** three per solo level, from vague to precise, none of which gives the solution. The first can be opened right away, each next one after three more moves. They name the commands by the shapes the player chose. Once the light can be turned on, it replaces them.
+- **Theory:** the first time the light turns on, the player writes what each command does, in 90 characters at most, or skips. In the replay, once every command has been tried, it is shown next to what really happens, without any grade, and can be changed.
+- **Challenge:** three questions on a copy of the world, offered at the same moment. Two ask which bead a command gives now, one asks which command to start with to earn the most points in two moves. Each answer, right or wrong, is followed by a short explanation.
+- A question is only asked if the beads shown leave exactly one right answer, whatever was played before them.
+- If two results of a command share a color, the challenge gives them different ones and says so.
+
 ## The 23 levels
 
 These rules come from the original code and must not change. Four conventions apply to the tables:
