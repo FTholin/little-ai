@@ -17,8 +17,10 @@ export function gauge(points: readonly number[]): { gained: number; lost: number
 
 /** Number of moves played up to the first win, or `null` if there has been none. */
 export function movesToWin(points: readonly number[]): number | null {
-  for (let moves = 1; moves <= points.length; moves++) {
-    if (score(points.slice(0, moves)) >= WINNING_SCORE) return moves;
+  let total = 0;
+  for (const [index, value] of points.entries()) {
+    total += value - (points[index - COUNTED_BEADS] ?? 0);
+    if (total >= WINNING_SCORE) return index + 1;
   }
   return null;
 }

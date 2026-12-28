@@ -1,33 +1,51 @@
-import { type Game, gauge, playMove, score, startGame } from '@game/engine';
+import { type Game, gauge, type Level, playMove, resumeGame, score, startGame } from '@game/engine';
 import { LEVELS } from '@game/levels';
-import { useEffectEvent, useLayoutEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { cry } from './cry';
 import { hintFor } from './hints';
 import { LookDialog, type LookTarget } from './LookDialog';
 import { colorOf, type Look, startingLook, withColor, withShape } from './look';
 import { moodOf } from './mood';
-import { CommandPicture, CrySign, Face, Patterns } from './Pictures';
+import { CommandPicture, CrySign, Face } from './Pictures';
 import { usePress } from './press';
+import { addressOf } from './route';
+import { type Save, withGame } from './save';
+import { updateSave } from './storage';
 import { Thread } from './Thread';
 import { signed, texts } from './texts';
 
 const GAUGE_LIMIT = 30;
 /** Only places the commands on screen: it protects nothing, so ordinary randomness is enough. */
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
-const levelAt = (index: number) => LEVELS[index] as (typeof LEVELS)[number];
 
-export function PlayScreen() {
-  const [current, setCurrent] = useState(0);
-  const [won, setWon] = useState<readonly string[]>([]);
-  const [looks, setLooks] = useState<Readonly<Record<string, Look>>>({});
-  const [game, setGame] = useState<Game>(() => startGame(levelAt(0), newSeed()));
+/** The game to show when a level opens: the saved one if it is the same level, otherwise a new one. */
+function openGame(level: Level, saved: Save['game']): { seed: number; game: Game } {
+  if (saved?.level === level.id) {
+    const { seed, commands } = saved;
+    return { seed, game: resumeGame(level, seed, commands) };
+  }
+  const seed = newSeed();
+  return { seed, game: startGame(level, seed) };
+}
+
+interface Props {
+  level: Level;
+  save: Save;
+  /** `false` when the browser refuses to keep the progress. */
+  kept: boolean;
+}
+
+export function PlayScreen({ level, save, kept }: Props) {
+  const [{ seed, game }, setOpened] = useState(() => openGame(level, save.game));
+  const { moves, wonIn } = game;
   const [suggested, setSuggested] = useState<number | null>(null);
   const [series, setSeries] = useState({ current: 0, longest: 0 });
   const [target, setTarget] = useState<LookTarget | null>(null);
-  const [cardClosed, setCardClosed] = useState(false);
-  const [sound, setSound] = useState(true);
+  // A player who had already gone on playing after the win does not see the card again.
+  const [cardClosed, setCardClosed] = useState(wonIn !== null && moves.length > wonIn);
 
-  const { level, moves, wonIn } = game;
+  const { looks, sound } = save;
+  const next = LEVELS[LEVELS.indexOf(level) + 1];
   const look = looks[level.id] ?? startingLook(level);
   const last = moves.at(-1);
   const mood = moodOf(last?.points ?? 0);
@@ -35,25 +53,28 @@ export function PlayScreen() {
   const total = score(points);
   const { gained, lost } = gauge(points);
   const hint = hintFor(game, { replayed: series.longest, named: level.id in looks });
-  const isOpen = (index: number) => index === 0 || won.includes(levelAt(index - 1).id);
 
-  function start(index: number) {
-    setCurrent(index);
-    setGame(startGame(levelAt(index), newSeed()));
+  useEffect(() => updateSave((saved) => withGame(saved, seed, game)), [seed, game]);
+
+  function restart() {
+    const newOne = newSeed();
+    setOpened({ seed: newOne, game: startGame(level, newOne) });
     setSuggested(null);
     setSeries({ current: 0, longest: 0 });
     setCardClosed(false);
   }
 
   function play(command: string, replayed: number | null = null) {
-    const next = playMove(game, command);
+    const after = playMove(game, command);
     const inSeries = replayed === null ? 0 : replayed === suggested ? series.current + 1 : 1;
-    setGame(next);
+    setOpened({ seed, game: after });
     setSuggested(replayed === null ? null : replayed + 1);
     setSeries({ current: inSeries, longest: Math.max(series.longest, inSeries) });
-    if (next.wonIn !== null && !won.includes(level.id)) setWon([...won, level.id]);
-    if (sound) cry(level.commands.indexOf(command), next.moves.at(-1)?.points ?? 0);
+    if (sound) cry(level.commands.indexOf(command), after.moves.at(-1)?.points ?? 0);
   }
+
+  const setLook = (changed: Look) =>
+    updateSave((saved) => ({ ...saved, looks: { ...saved.looks, [level.id]: changed } }));
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || target) return;
@@ -70,39 +91,24 @@ export function PlayScreen() {
   }, []);
 
   return (
-    <>
-      <Patterns />
+    <div className="play">
       <header>
-        <h1>Little AI</h1>
-        <nav aria-label={texts.levels}>
-          {LEVELS.map(({ id }, index) => (
-            <button
-              key={id}
-              type="button"
-              className={won.includes(id) ? 'won' : ''}
-              disabled={!isOpen(index)}
-              aria-current={index === current ? 'page' : undefined}
-              aria-label={
-                won.includes(id)
-                  ? texts.wonLevel(id)
-                  : isOpen(index)
-                    ? texts.level(id)
-                    : texts.lockedLevel(id)
-              }
-              onClick={() => start(index)}
-            >
-              {id}
-            </button>
-          ))}
+        <nav aria-label={texts.menu}>
+          <a href={addressOf.home}>{texts.home}</a>
+          <a href={addressOf.levels}>{texts.allLevels}</a>
         </nav>
         <div className="tools">
-          <button type="button" aria-pressed={sound} onClick={() => setSound(!sound)}>
+          <button
+            type="button"
+            aria-pressed={sound}
+            onClick={() => updateSave((saved) => ({ ...saved, sound: !sound }))}
+          >
             {texts.sound}
           </button>
           <button type="button" onClick={() => setTarget({})}>
             {texts.look}
           </button>
-          <button type="button" onClick={() => start(current)}>
+          <button type="button" onClick={restart}>
             {texts.restart}
           </button>
         </div>
@@ -111,8 +117,9 @@ export function PlayScreen() {
       <main>
         <div className="stage">
           <div className="title">
-            <h2>{texts.level(level.id)}</h2>
+            <h1 tabIndex={-1}>{texts.level(level.id)}</h1>
             {hint && <p>{hint}</p>}
+            {!kept && <p className="notice">{texts.notKept}</p>}
           </div>
 
           <div className="robot">
@@ -149,14 +156,14 @@ export function PlayScreen() {
           {wonIn !== null && !cardClosed && (
             <section className="card" aria-label={texts.won}>
               <div role="status">
-                <h3>{texts.won}</h3>
+                <h2>{texts.won}</h2>
                 <p>{texts.wonIn(level.id, wonIn)}</p>
-                {current === LEVELS.length - 1 && <p>{texts.lastLevel}</p>}
+                {!next && <p>{texts.lastLevel}</p>}
               </div>
-              {current < LEVELS.length - 1 && (
-                <button type="button" className="main" onClick={() => start(current + 1)}>
+              {next && (
+                <a className="main" href={addressOf.level(next.id)}>
                   {texts.next}
-                </button>
+                </a>
               )}
               <button type="button" onClick={() => setCardClosed(true)}>
                 {texts.stay}
@@ -166,7 +173,6 @@ export function PlayScreen() {
         </div>
 
         <Thread
-          key={level.id}
           game={game}
           look={look}
           suggested={suggested}
@@ -204,16 +210,12 @@ export function PlayScreen() {
           game={game}
           look={look}
           target={target}
-          onShape={(command, shape) =>
-            setLooks({ ...looks, [level.id]: withShape(look, command, shape) })
-          }
-          onColor={(move, color) =>
-            setLooks({ ...looks, [level.id]: withColor(look, move, color) })
-          }
+          onShape={(command, shape) => setLook(withShape(look, command, shape))}
+          onColor={(move, color) => setLook(withColor(look, move, color))}
           onClose={() => setTarget(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 
