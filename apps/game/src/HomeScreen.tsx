@@ -1,11 +1,16 @@
-import type { Color, Shape } from '@game/engine';
-import { BeadPicture } from './Pictures';
+import { Entry } from './Entry';
 import { Robot } from './Robot';
 import { addressOf } from './route';
 import type { Save } from './save';
 import { texts } from './texts';
 
-export function HomeScreen({ save, kept }: { save: Save; kept: boolean }) {
+interface Props {
+  save: Save;
+  kept: boolean;
+  onSettings: () => void;
+}
+
+export function HomeScreen({ save, kept, onSettings }: Props) {
   const { game } = save;
   return (
     <main className="scene">
@@ -35,6 +40,9 @@ export function HomeScreen({ save, kept }: { save: Save; kept: boolean }) {
               {texts.start}
             </Entry>
           )}
+          <Entry onClick={onSettings} shape="square" color="white">
+            {texts.settings.title}
+          </Entry>
           <Entry href={addressOf.about} shape="triangle-right" color="orange">
             {texts.about.title}
           </Entry>
@@ -42,22 +50,5 @@ export function HomeScreen({ save, kept }: { save: Save; kept: boolean }) {
         {!kept && <p className="notice">{texts.notKept}</p>}
       </div>
     </main>
-  );
-}
-
-interface EntryProps {
-  href: string;
-  shape: Shape;
-  color: Color;
-  main?: boolean;
-  children: string;
-}
-
-function Entry({ href, shape, color, main = false, children }: EntryProps) {
-  return (
-    <a href={href} className={main ? 'entry first' : 'entry'}>
-      <BeadPicture shape={shape} color={color} />
-      {children}
-    </a>
   );
 }

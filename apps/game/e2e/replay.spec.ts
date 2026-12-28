@@ -238,7 +238,7 @@ for (const [width, height] of [
       }
     });
     // Real clicks fail if something covers the buttons.
-    for (const name of ['Cris', 'Recommencer']) {
+    for (const name of ['Menu', 'Cris', 'Aide']) {
       await page.getByRole('button', { name }).click({ trial: true, timeout: 5000 });
     }
     const header = await page.getByRole('banner').boundingBox();

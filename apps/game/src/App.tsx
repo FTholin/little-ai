@@ -1,12 +1,14 @@
 import { hasChallenge } from '@game/engine';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AboutScreen } from './AboutScreen';
 import { ChallengeScreen } from './ChallengeScreen';
 import { HomeScreen } from './HomeScreen';
 import { LevelsScreen } from './LevelsScreen';
+import { useCalm } from './motion';
 import { Patterns } from './Pictures';
 import { PlayScreen } from './PlayScreen';
-import { parseRoute, useHash } from './route';
+import { addressOf, parseRoute, useHash } from './route';
+import { SettingsDialog } from './SettingsDialog';
 import { StoryScreen } from './StoryScreen';
 import { isOpen, levelOf } from './save';
 import { useSave } from './storage';
@@ -15,6 +17,8 @@ export function App() {
   const hash = useHash();
   const stored = useSave();
   const shown = useRef(hash);
+  const calm = useCalm(stored.save.calm);
+  const [settings, setSettings] = useState(false);
 
   // A new screen is announced by its title, as a new page would be.
   useEffect(() => {
@@ -27,20 +31,34 @@ export function App() {
   return (
     <>
       <Patterns />
-      {screenFor(hash, stored)}
+      {screenFor(hash, { ...stored, calm, onSettings: () => setSettings(true) })}
+      {/* Above the screens, so that the game in progress stays as it is behind the window. */}
+      {settings && (
+        <SettingsDialog
+          {...stored}
+          calm={calm}
+          onReplaced={() => {
+            // The level on screen belongs to the progress that has just been replaced.
+            if (parseRoute(hash).screen !== 'home') window.location.hash = addressOf.home;
+          }}
+          onClose={() => setSettings(false)}
+        />
+      )}
     </>
   );
 }
 
-function screenFor(hash: string, stored: ReturnType<typeof useSave>) {
+type Shared = ReturnType<typeof useSave> & { calm: boolean; onSettings: () => void };
+
+function screenFor(hash: string, { calm, onSettings, ...stored }: Shared) {
   const route = parseRoute(hash);
   switch (route.screen) {
     case 'home':
-      return <HomeScreen {...stored} />;
+      return <HomeScreen {...stored} onSettings={onSettings} />;
     case 'story':
       return <StoryScreen scene={route.scene} save={stored.save} />;
     case 'about':
-      return <AboutScreen {...stored} />;
+      return <AboutScreen kept={stored.kept} />;
     case 'levels':
       return <LevelsScreen {...stored} />;
     case 'level':
@@ -58,7 +76,14 @@ function screenFor(hash: string, stored: ReturnType<typeof useSave>) {
       }
       // A link to a closed level leads to the map, which explains how to open it.
       return level && isOpen(level, stored.save) ? (
-        <PlayScreen key={level.id} level={level} lit={route.screen === 'replay'} {...stored} />
+        <PlayScreen
+          key={level.id}
+          level={level}
+          lit={route.screen === 'replay'}
+          calm={calm}
+          onSettings={onSettings}
+          {...stored}
+        />
       ) : (
         <LevelsScreen {...stored} refused={route.id} />
       );

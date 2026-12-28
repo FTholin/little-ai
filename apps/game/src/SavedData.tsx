@@ -1,15 +1,20 @@
 import { type ChangeEvent, useRef, useState } from 'react';
-import { EMPTY_SAVE, importSave, type Save, writeSave } from './save';
+import { importSave, type Save, withoutProgress, writeSave } from './save';
 import { replaceSave } from './storage';
 import { texts } from './texts';
 
 const { data } = texts;
 
 /** Exports, imports or erases everything the browser keeps. */
-export function SavedData({ save }: { save: Save }) {
+export function SavedData({ save, onReplaced }: { save: Save; onReplaced: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState('');
+
+  function replace(other: Save) {
+    replaceSave(other);
+    onReplaced();
+  }
 
   async function onFile({ target }: ChangeEvent<HTMLInputElement>) {
     const text = await target.files?.[0]?.text().catch(() => '');
@@ -17,7 +22,7 @@ export function SavedData({ save }: { save: Save }) {
     target.value = '';
     if (text === undefined) return;
     const imported = importSave(text);
-    if (imported) replaceSave(imported);
+    if (imported) replace(imported);
     setMessage(imported ? data.imported : data.refused);
   }
 
@@ -51,7 +56,7 @@ export function SavedData({ save }: { save: Save }) {
             type="button"
             className="main"
             onClick={() => {
-              replaceSave(EMPTY_SAVE);
+              replace(withoutProgress(save));
               setMessage(data.erased);
               dialog.current?.close();
             }}

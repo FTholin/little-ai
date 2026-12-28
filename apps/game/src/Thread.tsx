@@ -16,18 +16,19 @@ type Move = Game['moves'][number];
 
 const SLIDE_MS = 380;
 const DRAG_TOLERANCE = 6;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Props {
   game: Game;
   look: Look;
   /** Position of the bead the game suggests to replay next. */
   suggested: number | null;
+  /** Fewer animations. */
+  calm: boolean;
   onReplay: (index: number) => void;
   onEdit: (move: Move) => void;
 }
 
-export function Thread({ game, look, suggested, onReplay, onEdit }: Props) {
+export function Thread({ game, look, suggested, calm, onReplay, onEdit }: Props) {
   const { level, moves } = game;
   const first = Math.max(0, moves.length - level.threadLength);
   const scroller = useRef<HTMLDivElement>(null);
@@ -66,7 +67,7 @@ export function Thread({ game, look, suggested, onReplay, onEdit }: Props) {
       bead?.focus({ preventScroll: true });
     }
     const width = list.current?.lastElementChild?.getBoundingClientRect().width;
-    if (width && !calm()) {
+    if (width && !calm) {
       list.current?.animate(
         [{ transform: `translateX(${width}px)` }, { transform: 'translateX(0)' }],
         { duration: SLIDE_MS, easing: 'cubic-bezier(.3,.9,.3,1)' },
@@ -128,7 +129,7 @@ export function Thread({ game, look, suggested, onReplay, onEdit }: Props) {
         <button
           type="button"
           className="present"
-          onClick={() => toPresent(calm() ? 'auto' : 'smooth')}
+          onClick={() => toPresent(calm ? 'auto' : 'smooth')}
         >
           {texts.present}
         </button>

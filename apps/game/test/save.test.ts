@@ -13,6 +13,7 @@ import {
   withGame,
   withMovePlayed,
   withNextHint,
+  withoutProgress,
   withTheory,
   writeSave,
 } from '../src/save';
@@ -29,6 +30,8 @@ describe('save', () => {
       ...withGame(EMPTY_SAVE, 7, play(forward(10))),
       looks: { '3': look },
       sound: false,
+      volume: 3,
+      calm: true,
       theories: { '0': { forward: '<b>Il avance</b>' }, '1': {} },
       hints: { '1': { opened: 2, wait: 1 } },
       challenges: { '1': 3 },
@@ -99,12 +102,16 @@ describe('save', () => {
       },
       hints: { '1': { opened: 1, wait: 0 }, '2': { opened: 4, wait: 0 }, '3': { opened: 1 } },
       challenges: { '1': 4, '2': '3', '3': 0 },
+      volume: 0,
+      calm: 'yes',
     });
     expect(save).toEqual({
       won: { '0': 10, '6': 8 },
       looks: { '3': { shapes: { jump: 'circle' }, colors: { 'jump/neutral': 'red' } } },
       game: null,
       sound: true,
+      volume: 7,
+      calm: null,
       theories: { '1': {} },
       hints: { '1': { opened: 1, wait: 0 } },
       challenges: { '3': 0 },
@@ -116,7 +123,7 @@ describe('save', () => {
     const valid = JSON.parse(writeSave(save));
     expect(importSave(JSON.stringify(valid, null, 2))).toEqual(save);
     const hostile = [
-      { ...valid, version: 3 },
+      { ...valid, version: 4 },
       { ...valid, theories: { '0': { forward: 'x'.repeat(91) } } },
       { ...valid, hints: { '1': { opened: 1, wait: 0, extra: 1 } } },
       { ...valid, challenges: { '1': 4 } },
@@ -129,6 +136,9 @@ describe('save', () => {
       { ...valid, game: { ...valid.game, seed: 1.5 } },
       { ...valid, game: { ...valid.game, seed: -1 } },
       { ...valid, sound: 'yes' },
+      { ...valid, volume: 11 },
+      { ...valid, volume: 2.5 },
+      { ...valid, calm: 1 },
       { version: 1 },
       [],
       null,
@@ -146,7 +156,22 @@ describe('save', () => {
     expect(save).toEqual(readSave(old));
     expect(save).toMatchObject({ won: { '0': 10 }, sound: false, theories: {}, hints: {} });
     expect(save?.game?.commands).toEqual(['goLeft', 'turnAround']);
-    expect(JSON.parse(writeSave(save ?? EMPTY_SAVE)).version).toBe(2);
+    expect(JSON.parse(writeSave(save ?? EMPTY_SAVE)).version).toBe(3);
+  });
+
+  it('reads and imports a real save of version 2', () => {
+    const old =
+      '{"version":2,"won":{"0":10,"1":12},"looks":{},"game":null,"sound":false,"theories":{"0":{"forward":"Il avance"}},"hints":{"1":{"opened":2,"wait":1}},"challenges":{"1":3}}';
+    const save = importSave(old);
+    expect(save).toEqual(readSave(old));
+    expect(save).toMatchObject({ sound: false, volume: 7, calm: null, challenges: { '1': 3 } });
+    expect(save?.theories).toEqual({ '0': { forward: 'Il avance' } });
+  });
+
+  it('keeps the settings when the progress is erased', () => {
+    const settings = { sound: false, volume: 2, calm: true };
+    const save = { ...withGame(EMPTY_SAVE, 7, play(forward(10))), ...settings };
+    expect(withoutProgress(save)).toEqual({ ...EMPTY_SAVE, ...settings });
   });
 
   it('opens a hint right away, then one after every three moves', () => {
@@ -177,19 +202,21 @@ describe('save', () => {
   });
 
   it('refuses a save from a newer version, so that it is not overwritten', () => {
-    expect(read({ version: 3 })).toBeNull();
+    expect(read({ version: 4 })).toBeNull();
   });
 
   it('never fails, whatever the browser gives back', () => {
     const part = fc.jsonValue();
     const shaped = fc.record({
-      version: fc.constantFrom(1, 2),
+      version: fc.constantFrom(1, 2, 3),
       won: part,
       looks: part,
       game: part,
       theories: fc.dictionary(fc.constantFrom('0', '1'), part),
       hints: fc.dictionary(fc.constantFrom('0', '1'), part),
       challenges: part,
+      volume: part,
+      calm: part,
     });
     fc.assert(
       fc.property(

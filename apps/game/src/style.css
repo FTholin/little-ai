@@ -50,7 +50,7 @@ a {
 button,
 .main,
 .plain,
-.play nav :is(a, button) {
+header nav :is(a, button) {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -68,14 +68,14 @@ button,
 /* Links that look like buttons. */
 a.main,
 .plain,
-.play nav a {
+header nav a {
   display: inline-grid;
   place-items: center;
   text-decoration: none;
 }
 
 .plain,
-.play nav :is(a, button) {
+header nav :is(a, button) {
   padding: 0 16px;
   background: var(--panel);
 }
@@ -131,7 +131,7 @@ header {
   padding: 12px var(--gutter);
 }
 
-.play nav {
+header nav {
   display: flex;
   gap: 8px;
 }
@@ -427,7 +427,7 @@ header {
   --hole: #83c9df;
 }
 
-.play nav .lamp {
+header nav .lamp {
   background: var(--paper);
   color: var(--dark-ink);
 }
@@ -755,6 +755,10 @@ header {
   line-height: 1.1;
 }
 
+.look h2:focus {
+  outline: 0;
+}
+
 .look h3 {
   margin-top: 16px;
   font-size: 19px;
@@ -793,13 +797,77 @@ header {
   margin-top: 20px;
 }
 
-.look ol {
+.look :is(ol, ul) {
   margin: 12px 0 0;
   padding-inline-start: 22px;
 }
 
 .look li + li {
   margin-top: 10px;
+}
+
+/* Settings */
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  border-bottom: 2px solid #24112926;
+  font-weight: 500;
+}
+
+.look .plain {
+  background: #24112926;
+}
+
+.setting:has(:disabled) {
+  opacity: 0.6;
+}
+
+.switch {
+  flex: none;
+  width: 68px;
+  height: 38px;
+  margin: 0;
+  border: 2px solid var(--dark-ink);
+  border-radius: 99px;
+  appearance: none;
+  background: #fff;
+  cursor: pointer;
+}
+
+.switch::before {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 4px;
+  border-radius: 50%;
+  background: var(--dark-ink);
+  content: "";
+}
+
+.switch:checked {
+  background: #3ccf74;
+}
+
+.switch:checked::before {
+  transform: translateX(30px);
+}
+
+.setting span {
+  min-width: 3.2em;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.setting [type="range"] {
+  width: 45%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--dark-ink);
+  cursor: pointer;
 }
 
 /* A command and what the player says about it */
@@ -1013,15 +1081,10 @@ kbd {
   }
 
   .tools button,
-  .play nav :is(a, button) {
+  header nav :is(a, button) {
     padding: 0 11px;
     font-size: 15px;
     white-space: nowrap;
-  }
-
-  /* The home screen stays one step away, through the level map. */
-  .play nav:has(.lamp) a:first-child {
-    display: none;
   }
 
   .card {
@@ -1060,16 +1123,12 @@ kbd {
   }
 
   .tools button,
-  .play nav :is(a, button),
+  header nav :is(a, button),
   .acts .plain,
   .camera button:not(.round) {
     padding: 0 10px;
     font-size: 14px;
     white-space: nowrap;
-  }
-
-  .play nav:has(.lamp) a:first-child {
-    display: none;
   }
 
   .stage {
@@ -1195,7 +1254,8 @@ kbd {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+/* The class follows the setting of the player or, without one, of the system. */
+:root:not(.calm) {
   .eyes {
     animation: blink 5s infinite;
   }
@@ -1220,8 +1280,6 @@ kbd {
 }
 
 /* Without the slide, a ring marks the bead that was just added. */
-@media (prefers-reduced-motion: reduce) {
-  .last {
-    box-shadow: inset 0 0 0 3px var(--ink);
-  }
+.calm .last {
+  box-shadow: inset 0 0 0 3px var(--ink);
 }

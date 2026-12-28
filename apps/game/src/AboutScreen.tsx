@@ -1,9 +1,7 @@
 import { addressOf } from './route';
-import { SavedData } from './SavedData';
-import type { Save } from './save';
 import { texts } from './texts';
 
-export function AboutScreen({ save, kept }: { save: Save; kept: boolean }) {
+export function AboutScreen({ kept }: { kept: boolean }) {
   const { about } = texts;
   return (
     <main className="page reading">
@@ -26,7 +24,6 @@ export function AboutScreen({ save, kept }: { save: Save; kept: boolean }) {
       <h2>{about.privacy}</h2>
       <Paragraphs lines={about.privacyText} />
       {!kept && <p className="notice">{texts.notKept}</p>}
-      <SavedData save={save} />
     </main>
   );
 }
