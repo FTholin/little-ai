@@ -15,6 +15,7 @@
   --hole: #3a2342;
   --accent: #ff5a4d;
   --dark-ink: #241129;
+  --paper: #fff5ea;
   --gutter: max(12px, 2.5vw);
   background: var(--background);
   color: var(--ink);
@@ -93,7 +94,7 @@ h1:focus {
   width: fit-content;
   padding: 10px 18px;
   border-radius: 18px;
-  background: var(--ink);
+  background: var(--paper);
   color: var(--dark-ink);
 }
 
@@ -207,37 +208,91 @@ header {
 }
 
 .reaction,
-.face {
+.robot-picture {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.head {
-  fill: var(--panel);
-  stroke: var(--wire);
-  stroke-width: 4;
-}
+/* The robot, drawn */
 
-.eyes {
-  fill: var(--ink);
-  transform-origin: 100px 86px;
-}
-
-.pupil {
-  fill: var(--background);
-}
-
-.line {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 7;
+.robot-drawing path,
+.robot-drawing ellipse,
+.robot-drawing circle {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.smile {
-  fill: var(--ink);
+.robot-drawing .edge {
+  stroke: #17131c;
+  stroke-width: 3;
+}
+
+.shell {
+  fill: #8898b2;
+}
+
+.shade {
+  fill: #6b7890;
+}
+
+.tread {
+  fill: #b1906f;
+}
+
+.bulb {
+  fill: #ff3b2f;
+}
+
+.joint {
+  fill: #7f93b2;
+}
+
+.tube,
+.claw {
+  fill: none;
+}
+
+.tube.outer {
+  stroke: #17131c;
+  stroke-width: 10;
+}
+
+.tube.metal,
+.claw.metal {
+  stroke: #d5dbe5;
+  stroke-width: 5;
+}
+
+.tube.joint {
+  stroke: #7f93b2;
+  stroke-width: 5;
+}
+
+.claw.outer {
+  stroke: #17131c;
+  stroke-width: 9;
+}
+
+.eyes {
+  transform-origin: 100px 83px;
+}
+
+.lid {
+  fill: none;
+  stroke: #241a2c;
+  stroke-width: 2.4;
+}
+
+.brow {
+  stroke: #241a2c;
+  stroke-width: 3;
+}
+
+.mouth {
+  fill: #e02a17;
+  stroke: #17131c;
+  stroke-width: 2;
 }
 
 .cry {
@@ -249,7 +304,7 @@ header {
   gap: 8px;
   padding: 6px 16px 6px 10px;
   border-radius: 99px;
-  background: var(--ink);
+  background: var(--paper);
   color: var(--dark-ink);
   font-size: 20px;
   font-weight: 600;
@@ -323,7 +378,7 @@ header {
   margin-top: 64px;
   padding: 18px 22px;
   border-radius: 28px;
-  background: var(--ink);
+  background: var(--paper);
   color: var(--dark-ink);
   text-align: center;
 }
@@ -344,12 +399,174 @@ header {
   padding: 0 20px;
 }
 
+.card .second {
+  display: inline-grid;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 99px;
+  font-weight: 500;
+}
+
 .main {
   min-height: 50px;
   padding: 0 26px;
   background: var(--accent);
   color: var(--dark-ink);
   font-weight: 600;
+}
+
+/* With the light on */
+
+:root:has(.lit) {
+  color-scheme: light;
+  --background: #9bdcf0;
+  --panel: #fff;
+  --ink: #23304a;
+  --soft: #2f4a66;
+  --wire: #4b7f98;
+  --hole: #83c9df;
+}
+
+.play nav .lamp {
+  background: var(--paper);
+  color: var(--dark-ink);
+}
+
+.lit .stage {
+  grid-template: "title world side" auto "told world side" minmax(0, 1fr) / 1fr minmax(0, 2.2fr) 1fr;
+  gap: 12px 16px;
+}
+
+.lit .title {
+  grid-area: title;
+}
+
+.lit .score {
+  grid-area: side;
+}
+
+.told {
+  grid-area: told;
+  align-self: stretch;
+  overflow: auto;
+  font-size: 19px;
+}
+
+.told [role="status"] {
+  font-weight: 500;
+}
+
+.explanation {
+  margin-top: 12px;
+}
+
+.world {
+  grid-area: world;
+  position: relative;
+  height: 100%;
+  touch-action: none;
+}
+
+.turnable {
+  cursor: grab;
+}
+
+.turnable:active {
+  cursor: grabbing;
+}
+
+.world > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.acts {
+  grid-area: side;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+  text-align: end;
+}
+
+.acts p {
+  font-size: 15px;
+}
+
+.camera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.camera button {
+  padding: 0 16px;
+  background: var(--panel);
+}
+
+.camera .round {
+  display: grid;
+  width: 44px;
+  padding: 0;
+  place-items: center;
+}
+
+.camera svg {
+  width: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.camera [aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.camera :disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.acts > :disabled {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--wire);
+  color: var(--ink);
+  cursor: default;
+}
+
+/* The world as a drawing, without 3D */
+
+.ground {
+  fill: #f3cf9a;
+}
+
+.stage-picture :is(.ground, .slab, .tile-side) {
+  stroke: #17131c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.slab {
+  fill: #fff5ea;
+}
+
+.tile-side {
+  fill: var(--color, #a9a3a8);
+}
+
+.heading {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Thread of beads */
@@ -365,7 +582,7 @@ header {
   z-index: 1;
   margin-bottom: 4px;
   padding: 0 18px;
-  background: var(--ink);
+  background: var(--paper);
   color: var(--dark-ink);
 }
 
@@ -462,6 +679,10 @@ header {
   content: "";
 }
 
+.lit .suggested::before {
+  background: var(--ink);
+}
+
 .suggested svg {
   position: relative;
 }
@@ -514,7 +735,7 @@ header {
   padding: 24px;
   border: 0;
   border-radius: 28px;
-  background: var(--ink);
+  background: var(--paper);
   color: var(--dark-ink);
 }
 
@@ -634,7 +855,7 @@ kbd {
     width: 150px;
   }
 
-  /* The happy face stays visible above the win card. */
+  /* The happy robot stays visible above the win card. */
   .stage:has(.card) .robot {
     padding-bottom: 156px;
   }
@@ -654,6 +875,56 @@ kbd {
   .tools {
     margin: 0;
   }
+
+  .lit .stage {
+    grid-template: "title title" auto "told told" auto "world world" minmax(110px, 1fr) "side side" auto / 1fr auto;
+    gap: 6px 12px;
+  }
+
+  .lit .score {
+    display: none;
+  }
+
+  .lit .title h1 {
+    font-size: 24px;
+  }
+
+  .told {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .explanation {
+    margin-top: 6px;
+  }
+
+  .acts {
+    flex-flow: row wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .acts .camera {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .acts .main {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .camera button {
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .acts p {
+    flex: 1 0 100%;
+    order: -1;
+    text-align: start;
+  }
 }
 
 @media (max-width: 480px) {
@@ -666,10 +937,16 @@ kbd {
     gap: 6px;
   }
 
-  .tools button {
+  .tools button,
+  .play nav a {
     padding: 0 11px;
     font-size: 15px;
     white-space: nowrap;
+  }
+
+  /* The home screen stays one step away, through the level map. */
+  .play nav:has(.lamp) a:first-child {
+    display: none;
   }
 
   .card {
@@ -695,8 +972,28 @@ kbd {
 }
 
 @media (max-height: 520px) {
+  /* One line whatever the font: a second one would push the header over the stage. */
+  header,
+  .tools,
+  .acts .camera {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
   header {
     padding-block: 6px;
+  }
+
+  .tools button,
+  .play nav a,
+  .camera button:not(.round) {
+    padding: 0 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .play nav:has(.lamp) a:first-child {
+    display: none;
   }
 
   .stage {
@@ -704,7 +1001,43 @@ kbd {
     padding-bottom: 4px;
   }
 
-  /* Beside the face rather than over it. */
+  .lit .stage {
+    grid-template: "title world side" auto "told world side" minmax(0, 1fr) / 1fr 1.3fr 1fr;
+    gap: 2px 12px;
+  }
+
+  .lit .score {
+    display: none;
+  }
+
+  .lit .title h1 {
+    font-size: 22px;
+  }
+
+  .told {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  .acts {
+    flex-flow: column;
+    gap: 4px;
+    align-items: flex-end;
+  }
+
+  /* No room for a button that cannot be used yet: the sentence says what is left to try. */
+  .acts > :disabled {
+    display: none;
+  }
+
+  .acts p {
+    flex: none;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: end;
+  }
+
+  /* Beside the robot rather than over it. */
   .cry {
     right: -44px;
     font-size: 17px;

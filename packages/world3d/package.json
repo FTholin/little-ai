@@ -1,0 +1,21 @@
+{
+  "name": "@game/world3d",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./scene": "./src/scene.ts"
+  },
+  "scripts": {
+    "types": "tsc"
+  },
+  "dependencies": {
+    "@game/engine": "workspace:*",
+    "@game/levels": "workspace:*",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
+  }
+}

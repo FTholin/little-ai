@@ -17,8 +17,9 @@ Commit messages and pull requests describe the change only: no tool-generated fo
 
 - `packages/engine`: pure rules. No display, no browser, no hidden randomness.
 - `packages/levels`: one file per level, with its rules and starting point. Every new level is added to the `LEVELS` list.
+- `packages/world3d`: what each move shows, and the robot and its worlds in 3D. A new level needs a script in `script.ts` to have a replay.
 - `apps/game`: React interface.
-- To be created when the first code needs them: `packages/world3d`, `packages/common`.
+- To be created when the first code needs it: `packages/common`.
 
 ## Rules
 

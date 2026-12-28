@@ -41,11 +41,12 @@ function screenFor(hash: string, stored: ReturnType<typeof useSave>) {
       return <AboutScreen {...stored} />;
     case 'levels':
       return <LevelsScreen {...stored} />;
-    case 'level': {
+    case 'level':
+    case 'replay': {
       const level = levelOf(route.id);
       // A link to a closed level leads to the map, which explains how to open it.
       return level && isOpen(level, stored.save) ? (
-        <PlayScreen key={level.id} level={level} {...stored} />
+        <PlayScreen key={level.id} level={level} lit={route.screen === 'replay'} {...stored} />
       ) : (
         <LevelsScreen {...stored} refused={route.id} />
       );

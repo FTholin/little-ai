@@ -1,15 +1,16 @@
-import { CommandPicture, Face } from './Pictures';
+import { CommandPicture } from './Pictures';
+import { Robot } from './Robot';
 import { addressOf, STORY_SCENES } from './route';
 import type { Save } from './save';
 import { texts } from './texts';
 
 const PICTURES = [
-  <Face key="birth" mood="neutral" />,
+  <Robot key="birth" mood="neutral" />,
   <div key="commands" className="pair">
     <CommandPicture shape="circle" />
     <CommandPicture shape="square" />
   </div>,
-  <Face key="joy" mood="pleasant" />,
+  <Robot key="joy" mood="pleasant" />,
 ];
 
 export function StoryScreen({ scene, save }: { scene: number; save: Save }) {

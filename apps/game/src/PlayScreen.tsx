@@ -1,13 +1,16 @@
 import { type Game, gauge, type Level, playMove, resumeGame, score, startGame } from '@game/engine';
 import { LEVELS } from '@game/levels';
+import { hasWorld } from '@game/world3d';
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { cry } from './cry';
 import { hintFor } from './hints';
 import { LookDialog, type LookTarget } from './LookDialog';
 import { colorOf, type Look, startingLook, withColor, withShape } from './look';
 import { moodOf } from './mood';
-import { CommandPicture, CrySign, Face } from './Pictures';
+import { CommandPicture, CrySign } from './Pictures';
 import { usePress } from './press';
+import { Replay } from './Replay';
+import { Robot } from './Robot';
 import { addressOf } from './route';
 import { type Save, withGame } from './save';
 import { updateSave } from './storage';
@@ -30,12 +33,14 @@ function openGame(level: Level, saved: Save['game']): { seed: number; game: Game
 
 interface Props {
   level: Level;
+  /** Asks for the light. It only turns on for a level that has been won. */
+  lit: boolean;
   save: Save;
   /** `false` when the browser refuses to keep the progress. */
   kept: boolean;
 }
 
-export function PlayScreen({ level, save, kept }: Props) {
+export function PlayScreen({ level, lit: asked, save, kept }: Props) {
   const [{ seed, game }, setOpened] = useState(() => openGame(level, save.game));
   const { moves, wonIn } = game;
   const [suggested, setSuggested] = useState<number | null>(null);
@@ -45,6 +50,8 @@ export function PlayScreen({ level, save, kept }: Props) {
   const [cardClosed, setCardClosed] = useState(wonIn !== null && moves.length > wonIn);
 
   const { looks, sound } = save;
+  const canLight = hasWorld(level) && (wonIn !== null || level.id in save.won);
+  const lit = asked && canLight;
   const next = LEVELS[LEVELS.indexOf(level) + 1];
   const look = looks[level.id] ?? startingLook(level);
   const last = moves.at(-1);
@@ -91,11 +98,16 @@ export function PlayScreen({ level, save, kept }: Props) {
   }, []);
 
   return (
-    <div className="play">
+    <div className={lit ? 'play lit' : 'play'}>
       <header>
         <nav aria-label={texts.menu}>
           <a href={addressOf.home}>{texts.home}</a>
           <a href={addressOf.levels}>{texts.allLevels}</a>
+          {canLight && (
+            <a className="lamp" href={(lit ? addressOf.level : addressOf.replay)(level.id)}>
+              {lit ? texts.lightOff : texts.lightOn}
+            </a>
+          )}
         </nav>
         <div className="tools">
           <button
@@ -118,22 +130,26 @@ export function PlayScreen({ level, save, kept }: Props) {
         <div className="stage">
           <div className="title">
             <h1 tabIndex={-1}>{texts.level(level.id)}</h1>
-            {hint && <p>{hint}</p>}
+            {hint && !lit && <p>{hint}</p>}
             {!kept && <p className="notice">{texts.notKept}</p>}
           </div>
 
-          <div className="robot">
-            {/* A new key restarts the reaction, even when it is the same as before. */}
-            <div key={moves.length} className={last ? `reaction ${mood}` : 'reaction'}>
-              <Face mood={mood} />
+          {lit ? (
+            <Replay key={seed} game={game} look={look} next={next} />
+          ) : (
+            <div className="robot">
+              {/* A new key restarts the reaction, even when it is the same as before. */}
+              <div key={moves.length} className={last ? `reaction ${mood}` : 'reaction'}>
+                <Robot mood={mood} />
+              </div>
+              {last && (
+                <p key={`cry-${moves.length}`} className="cry" aria-hidden="true">
+                  <CrySign mood={mood} />
+                  {texts.reaction[mood]}
+                </p>
+              )}
             </div>
-            {last && (
-              <p key={`cry-${moves.length}`} className="cry" aria-hidden="true">
-                <CrySign mood={mood} />
-                {texts.reaction[mood]}
-              </p>
-            )}
-          </div>
+          )}
 
           <div className="score">
             <p>
@@ -153,15 +169,20 @@ export function PlayScreen({ level, save, kept }: Props) {
             </p>
           </div>
 
-          {wonIn !== null && !cardClosed && (
+          {wonIn !== null && !cardClosed && !lit && (
             <section className="card" aria-label={texts.won}>
               <div role="status">
                 <h2>{texts.won}</h2>
                 <p>{texts.wonIn(level.id, wonIn)}</p>
                 {!next && <p>{texts.lastLevel}</p>}
               </div>
+              {canLight && (
+                <a className="main" href={addressOf.replay(level.id)}>
+                  {texts.lightOn}
+                </a>
+              )}
               {next && (
-                <a className="main" href={addressOf.level(next.id)}>
+                <a className="second" href={addressOf.level(next.id)}>
                   {texts.next}
                 </a>
               )}

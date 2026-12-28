@@ -1,5 +1,6 @@
 import type { Color, Shape } from '@game/engine';
-import { BeadPicture, Face } from './Pictures';
+import { BeadPicture } from './Pictures';
+import { Robot } from './Robot';
 import { addressOf } from './route';
 import type { Save } from './save';
 import { texts } from './texts';
@@ -9,7 +10,7 @@ export function HomeScreen({ save, kept }: { save: Save; kept: boolean }) {
   return (
     <main className="scene">
       <div className="picture">
-        <Face mood="pleasant" />
+        <Robot mood="pleasant" />
       </div>
       <div className="words">
         <h1 className="logo" tabIndex={-1}>

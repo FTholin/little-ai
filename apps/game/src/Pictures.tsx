@@ -64,35 +64,11 @@ export function CommandPicture({ shape }: { shape: Shape | undefined }) {
   );
 }
 
-const MOUTHS: Record<Mood, string> = {
-  pleasant: 'M72 118Q100 150 128 118Q100 126 72 118Z',
-  neutral: 'M82 124H118',
-  unpleasant: 'M78 132Q100 108 122 132',
-};
 const SIGNS: Record<Mood, string> = {
   pleasant: 'M20 34C4 22 2 6 12 4C17 3 20 8 20 11C20 8 23 3 28 4C38 6 36 22 20 34Z',
   neutral: 'M4 20H8M18 20H22M32 20H36',
   unpleasant: 'M22 2L8 22H20L14 38L34 15H22L28 2Z',
 };
-
-/** Placeholder face, until the final robot is in place. */
-export function Face({ mood }: { mood: Mood }) {
-  const [inner, outer] = { pleasant: [48, 52], neutral: [53, 53], unpleasant: [44, 60] }[mood];
-  return (
-    <svg className="face" viewBox="0 0 200 180" aria-hidden="true">
-      <rect className="head" x="22" y="26" width="156" height="136" rx="58" />
-      <g className="eyes">
-        <ellipse cx="70" cy="86" rx="17" ry="21" />
-        <ellipse cx="130" cy="86" rx="17" ry="21" />
-        <circle className="pupil" cx="72" cy="89" r="10" />
-        <circle className="pupil" cx="128" cy="89" r="10" />
-      </g>
-      <path className="line" d={`M54 ${outer}L82 ${inner}`} />
-      <path className="line" d={`M118 ${inner}L146 ${outer}`} />
-      <path className={`line ${mood === 'pleasant' ? 'smile' : ''}`} d={MOUTHS[mood]} />
-    </svg>
-  );
-}
 
 export function CrySign({ mood }: { mood: Mood }) {
   return (

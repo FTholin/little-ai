@@ -26,6 +26,7 @@
     "@biomejs/biome": "^2.6.12",
     "@game/engine": "workspace:*",
     "@game/levels": "workspace:*",
+    "@game/world3d": "workspace:*",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",

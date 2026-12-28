@@ -10,6 +10,7 @@ describe('addresses', () => {
     expect(parseRoute(addressOf.about)).toEqual({ screen: 'about' });
     expect(parseRoute(addressOf.story(2))).toEqual({ screen: 'story', scene: 2 });
     expect(parseRoute(addressOf.level('2.01'))).toEqual({ screen: 'level', id: '2.01' });
+    expect(parseRoute(addressOf.replay('5'))).toEqual({ screen: 'replay', id: '5' });
   });
 
   it('starts the story again when the scene does not exist', () => {
