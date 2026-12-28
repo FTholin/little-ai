@@ -1009,6 +1009,11 @@ kbd {
     align-items: flex-end;
   }
 
+  /* No room for a button that cannot be used yet: the sentence says what is left to try. */
+  .acts > :disabled {
+    display: none;
+  }
+
   .acts p {
     flex: none;
     font-size: 13px;
