@@ -972,8 +972,24 @@ kbd {
 }
 
 @media (max-height: 520px) {
+  /* One line whatever the font: a second one would push the header over the stage. */
+  header,
+  .tools,
+  .acts .camera {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
   header {
     padding-block: 6px;
+  }
+
+  .tools button,
+  .play nav a,
+  .camera button:not(.round) {
+    padding: 0 10px;
+    font-size: 14px;
+    white-space: nowrap;
   }
 
   .play nav:has(.lamp) a:first-child {

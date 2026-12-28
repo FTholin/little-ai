@@ -219,16 +219,27 @@ for (const [width, height] of [
   }
 }
 
-test('nothing overlaps on a phone held sideways while the font is missing', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.route(/woff2/, (route) => route.abort());
-  await open(page, '5');
-  await expect(page.getByText('La lumière s’allume…')).toBeHidden();
-  // Real clicks fail if something covers the buttons.
-  for (const name of ['Cris', 'Recommencer']) {
-    await page.getByRole('button', { name }).click({ trial: true });
-  }
-  const header = await page.getByRole('banner').boundingBox();
-  const actions = await page.locator('.acts').boundingBox();
-  expect(actions?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0) - 6);
-});
+for (const [width, height] of [
+  [844, 390],
+  [667, 375],
+] as const) {
+  test(`nothing overlaps at ${width} by ${height} while the font is missing`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route(/woff2/, (route) => route.abort());
+    await open(page, '5');
+    await expect(page.getByText('La lumière s’allume…')).toBeHidden();
+    // The replacement font depends on the machine: wider letters stand for the widest one.
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll<HTMLElement>('button, a, p')) {
+        element.style.letterSpacing = '0.06em';
+      }
+    });
+    // Real clicks fail if something covers the buttons.
+    for (const name of ['Cris', 'Recommencer']) {
+      await page.getByRole('button', { name }).click({ trial: true, timeout: 5000 });
+    }
+    const header = await page.getByRole('banner').boundingBox();
+    const actions = await page.locator('.acts').boundingBox();
+    expect(actions?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
+  });
+}
