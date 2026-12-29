@@ -7,7 +7,7 @@
 1. The player touches a command, represented by a shape.
 2. The hidden world computes a result and points, which can be positive, zero or negative.
 3. A bead is added to the thread. It has the shape of the command and the color of the result.
-4. The robot reacts with a cry and an expression, depending on the points.
+4. The robot reacts with the cry of this interaction, and with an expression that depends on the points.
 5. The score is updated.
 
 A command and its result together are called an interaction. All the beads of one interaction always have the same color.

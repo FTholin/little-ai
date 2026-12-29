@@ -1,31 +1,34 @@
 import { MAX_VOLUME } from './save';
-
-const LOUDEST = 0.36;
+import { type Cry, SAMPLE_RATE, speak } from './voice';
 
 let audio: AudioContext | undefined;
+const spoken = new Map<string, AudioBuffer>();
 
-/**
- * Placeholder cry, made by code. One interaction always has the same cry:
- * its pitch comes from the command, and it rises when pleasant, falls when unpleasant.
- * Call it from a player gesture, otherwise the browser blocks the sound.
- */
-export function cry(commandIndex: number, points: number, volume: number) {
+function soundOf(cry: Cry): AudioBuffer {
+  const key = JSON.stringify(cry);
+  const known = spoken.get(key);
+  if (known) return known;
+  const samples = speak(cry);
+  const sound = new AudioBuffer({ length: samples.length, sampleRate: SAMPLE_RATE });
+  sound.copyToChannel(samples, 0);
+  spoken.set(key, sound);
+  return sound;
+}
+
+/** Computes cries ahead of time, so that they start as soon as the player presses. */
+export function prepareCries(cries: readonly Cry[]) {
+  if (typeof AudioContext !== 'undefined') cries.forEach(soundOf);
+}
+
+/** Call it from a player gesture, otherwise the browser blocks the sound. */
+export function playCry(cry: Cry, volume: number) {
   if (typeof AudioContext === 'undefined') return;
   audio ??= new AudioContext();
-  const start = audio.currentTime;
-  const pitch = [420, 560, 340][commandIndex % 3] as number;
-  const oscillator = audio.createOscillator();
+  const source = audio.createBufferSource();
   const gain = audio.createGain();
-  oscillator.type = 'triangle';
-  oscillator.frequency.setValueAtTime(pitch, start);
-  oscillator.frequency.exponentialRampToValueAtTime(
-    pitch * (points > 0 ? 1.6 : points < 0 ? 0.55 : 1),
-    start + 0.22,
-  );
+  source.buffer = soundOf(cry);
   // The ear needs more than twice the strength to hear twice the volume.
-  gain.gain.setValueAtTime(LOUDEST * (volume / MAX_VOLUME) ** 2, start);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start();
-  oscillator.stop(start + 0.31);
+  gain.gain.setValueAtTime((volume / MAX_VOLUME) ** 2, audio.currentTime);
+  source.connect(gain).connect(audio.destination);
+  source.start();
 }
