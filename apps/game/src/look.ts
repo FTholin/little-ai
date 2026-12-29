@@ -9,8 +9,21 @@ export interface Look {
   readonly colors: Readonly<Record<string, Color>>;
 }
 
-/** The choices offered in levels 0 to 10. Later levels will bring their own shapes. */
-export const SHAPES = ['circle', 'square', 'triangle-right'] as const satisfies readonly Shape[];
+const SHAPES: readonly Shape[] = ['circle', 'square', 'triangle-right'];
+/** In a room, a shape can tell a direction. */
+const ROOM_SHAPES: readonly Shape[] = [
+  'circle',
+  'square',
+  'triangle-up',
+  'triangle-down',
+  'half-circle-left',
+  'half-circle-right',
+  'trapezoid-left',
+  'trapezoid-right',
+];
+
+/** The shapes a player can give in a level, as listed in `docs/rules.md`. */
+export const shapesOf = ({ id }: Level) => (/^1[1-7]$/.test(id) ? ROOM_SHAPES : SHAPES);
 export const COLORS: readonly Color[] = ['white', 'green', 'red', 'blue', 'orange'];
 
 /** A command and its result together: all their beads always share one color. */

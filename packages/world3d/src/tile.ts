@@ -2,7 +2,7 @@ import type { Color } from '@game/engine';
 import { Group, SphereGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { type Drawing, draw, recolor } from './cartoon';
-import type { Move, Side, Stage, Tile } from './stage';
+import type { Move, PathStage, Side, Tile } from './stage';
 
 /** The colors of the beads, so that a tile and its beads match. */
 export const PAINT: Readonly<Record<Color, string>> = {
@@ -13,7 +13,9 @@ export const PAINT: Readonly<Record<Color, string>> = {
   orange: '#ffae35',
 };
 /** A side the robot has not met yet. */
-const UNKNOWN = '#a9a3a8';
+export const UNKNOWN = '#a9a3a8';
+
+export const GROUND = '#f3cf9a';
 
 export type Paint = (move: Move) => Color;
 
@@ -27,7 +29,7 @@ const LYING_WIDTH = 1.45;
 export const signOf = (side: Side) => (side === 'left' ? -1 : 1);
 
 /** How far the tiles are from the middle of the scene. */
-export const DISTANCE: Readonly<Record<Stage['layout'], number>> = {
+export const DISTANCE: Readonly<Record<PathStage['layout'], number>> = {
   near: 2.4,
   apart: 2.9,
   lying: 1.5,
@@ -35,14 +37,14 @@ export const DISTANCE: Readonly<Record<Stage['layout'], number>> = {
 };
 
 /** Where the robot stands when it is in the middle: aside, if the world needs the room. */
-export const HOME: Readonly<Record<Stage['layout'], number>> = {
+export const HOME: Readonly<Record<PathStage['layout'], number>> = {
   near: 0,
   apart: 0,
   lying: 0,
   carousel: -2.9,
 };
 
-export const tileX = (side: Side, layout: Stage['layout']) =>
+export const tileX = (side: Side, layout: PathStage['layout']) =>
   HOME[layout] + signOf(side) * DISTANCE[layout];
 
 /** The carousel is a circle that passes through the tile on the right of the robot. */
@@ -72,7 +74,7 @@ export interface TileModel {
 }
 
 /** A tile whose front looks towards the middle of the scene, or up when it lies on the ground. */
-export function createTile(side: Side, layout: Stage['layout']): TileModel {
+export function createTile(side: Side, layout: PathStage['layout']): TileModel {
   const root = new Group();
   const lying = layout === 'lying';
   const width = lying ? LYING_WIDTH : 1;

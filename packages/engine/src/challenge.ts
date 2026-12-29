@@ -4,6 +4,8 @@ import { shuffle } from './random';
 
 /** The most beads shown before a question. */
 const MAX_SHOWN = 2;
+/** The same, for a level where fewer beads only ever announce one amount of points. */
+const MOST_SHOWN = 3;
 
 interface Situation {
   /** The last beads, which are all the player knows about the world. */
@@ -110,7 +112,12 @@ export const questionsOf = remembered((level): readonly Question[] => {
   const interactions = interactionsOf(level);
   const questions = new Map<string, Question>();
 
-  for (let length = 1; length <= MAX_SHOWN; length++) {
+  const isVaried = () => {
+    const predictions = [...questions.values()].filter(({ kind }) => kind === 'prediction');
+    return new Set(predictions.map((question) => (question as Prediction).answer.points)).size > 1;
+  };
+
+  for (let length = 1; length <= (isVaried() ? MAX_SHOWN : MOST_SHOWN); length++) {
     const situations = new Map<string, Moves[]>();
     for (const run of runsFrom(level, states, length)) {
       situations.set(seen(run), [...(situations.get(seen(run)) ?? []), run]);

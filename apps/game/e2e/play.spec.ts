@@ -227,6 +227,31 @@ test('levels 9 and 10 are won by turning over every bad tile of the carousel', a
     await expect(page.getByText(`Niveau ${id} réussi en 23 coups.`)).toBeVisible();
     if (id === '9') await page.getByRole('link', { name: 'Niveau suivant' }).click();
   }
+});
+
+test('levels 11 and 12 are won by going around without hitting a wall', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('little-ai')) return;
+    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8, 8: 8, 9: 23, 10: 23 };
+    const shapes = { turnLeft: 'trapezoid-left', forward: 'triangle-down', turnRight: 'circle' };
+    const save = { version: 1, won, looks: { 12: { shapes, colors: {} } }, game: null };
+    localStorage.setItem('little-ai', JSON.stringify({ ...save, sound: false }));
+  });
+  await page.goto('/#level-11');
+  // The buttons are in the order of the rules: left, forward, right.
+  await expect(command(page, 'Commande 1, demi-rond gauche')).toBeVisible();
+  await expect(command(page, 'Commande 3, demi-rond droit')).toBeVisible();
+  for (let side = 0; side < 5; side++) {
+    await command(page, /triangle vers le haut/).click();
+    if (side < 4) await command(page, /demi-rond gauche/).click();
+  }
+  await expect(page.getByText('Niveau 11 réussi en 9 coups.')).toBeVisible();
+  await page.getByRole('link', { name: 'Niveau suivant' }).click();
+  for (let end = 0; end < 4; end++) {
+    await command(page, /triangle vers le bas/).click();
+    if (end < 3) await playTimes(page, /trapèze gauche/, 2);
+  }
+  await expect(page.getByText('Niveau 12 réussi en 10 coups.')).toBeVisible();
   await expect(page.getByText('Tu as terminé tous les niveaux')).toBeVisible();
 });
 

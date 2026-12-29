@@ -9,8 +9,18 @@ import {
   level5,
   level8,
   level9,
+  level11,
+  level12,
 } from '@game/levels';
-import { hasWorld, nextStep, openStage, type Stage, type Step } from '@game/world3d';
+import {
+  hasWorld,
+  inRoom,
+  nextStep,
+  openStage,
+  type PathStage,
+  type RoomStage,
+  type Step,
+} from '@game/world3d';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -24,7 +34,7 @@ function show(level: Level, commands: string[], hidden = 0): Step[] {
   });
 }
 const events = (level: Level, commands: string[]) => show(level, commands).map((s) => s.event);
-const last = (level: Level, commands: string[]) => show(level, commands).at(-1)?.after as Stage;
+const last = (level: Level, commands: string[]) => show(level, commands).at(-1)?.after as PathStage;
 
 describe('what each move shows', () => {
   it('level 0: a round tile ahead, a flat one behind', () => {
@@ -113,10 +123,10 @@ describe('what each move shows', () => {
 
 describe('the carousel of levels 9 and 10', () => {
   const round = Array<string>(10).fill('move');
-  const faces = ({ right, ring = [] }: Stage) => [right, ...ring].map((tile) => tile?.face);
+  const faces = ({ right, ring = [] }: PathStage) => [right, ...ring].map((tile) => tile?.face);
 
   it('shows a tile only once the robot has met it', () => {
-    const start = openStage(level9 as Level, level9.start);
+    const start = openStage(level9 as Level, level9.start) as PathStage;
     expect(faces(start)).toEqual(Array(10).fill(undefined));
     expect(events(level9, ['touch', 'move', 'move', 'flip'])).toEqual([
       'touchFlat',
@@ -139,6 +149,44 @@ describe('the carousel of levels 9 and 10', () => {
   });
 });
 
+describe('the rooms of levels 11 and 12', () => {
+  const room = (level: Level, commands: string[]) =>
+    show(level, commands).at(-1)?.after as RoomStage;
+  const cells = ({ known }: RoomStage) => known.map(({ x, y, wall }) => [x, y, wall]);
+
+  it('shows a cell only once the robot has met it', () => {
+    const start = openStage(level11 as Level, level11.start) as RoomStage;
+    expect(cells(start)).toEqual([[1, 1, false]]);
+    expect(events(level11, ['turnRight', 'forward', 'turnLeft', 'forward'])).toEqual([
+      'turnRight',
+      'bump',
+      'turnLeft',
+      'advance',
+    ]);
+    expect(cells(room(level11, ['turnRight', 'forward', 'turnLeft', 'forward']))).toEqual([
+      [1, 1, false],
+      [0, 1, true],
+      [1, 2, false],
+    ]);
+  });
+
+  it('colors a cell with the last move that met it, and keeps it when the robot leaves', () => {
+    const { robot, known } = room(level12, ['forward', 'forward', 'turnLeft']);
+    expect(robot).toEqual({ x: 1, y: 2, facing: 'right' });
+    expect(known.map(({ met }) => met?.result)).toEqual([undefined, 'free', 'wall']);
+  });
+});
+
+const PLEASANT = [
+  'pushAhead',
+  'pushFacing',
+  'pressRaised',
+  'firstPush',
+  'eatRound',
+  'passRound',
+  'advance',
+];
+
 describe('every level', () => {
   const games = fc
     .constantFrom(...LEVELS)
@@ -155,10 +203,25 @@ describe('every level', () => {
       fc.property(games, ([level, commands, hidden]) => {
         const steps = show(level, commands, hidden);
         steps.forEach((step, index) => {
-          const { move, after, before, toward } = step;
+          const { move } = step;
           expect(move).toEqual(playSequence(level, commands)[hidden + index]);
+          expect(PLEASANT.includes(step.event)).toBe(move.points > 0);
+          if (inRoom(step)) {
+            const { before, after } = step;
+            expect(after.robot).toEqual(move.state);
+            expect(before.robot).toEqual(move.stateBefore);
+            const cell = after.known.find(({ x, y }) => x === after.robot.x && y === after.robot.y);
+            expect(cell?.wall).toBe(false);
+            if (move.result !== 'turned') {
+              const met = after.known.at(-1);
+              expect(met).toMatchObject({ wall: move.result === 'wall', met: move });
+            }
+            return;
+          }
+          const { after, before, toward } = step;
           // The robot always stands where the state says, no matter when the light was turned on.
-          expect(after.robot.place).toBe(openStage(level, move.state).robot.place);
+          const opened = openStage(level, move.state) as PathStage;
+          expect(after.robot.place).toBe(opened.robot.place);
           // The tile the robot met takes the color of this very move.
           const met = step.gesture === 'pass' ? after.ring?.at(-1) : after[toward];
           if (met && step.gesture !== 'turn' && step.event !== 'flipUnseen') {
@@ -175,15 +238,6 @@ describe('every level', () => {
               if (tile) expect(tile.face).toBe(state[place] === 'good' ? 'round' : 'flat');
             });
           }
-          const pleasant = [
-            'pushAhead',
-            'pushFacing',
-            'pressRaised',
-            'firstPush',
-            'eatRound',
-            'passRound',
-          ];
-          expect(pleasant.includes(step.event)).toBe(move.points > 0);
         });
       }),
     );
@@ -191,7 +245,7 @@ describe('every level', () => {
 
   it('keeps a tile hidden until the robot meets it', () => {
     for (const level of LEVELS) {
-      const { left, right } = openStage(level, level.start);
+      const { left, right } = openStage(level, level.start) as PathStage;
       expect([left, right]).toEqual([undefined, undefined]);
     }
     expect(last(level0, ['forward', 'forward']).left).toBeUndefined();

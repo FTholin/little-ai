@@ -1,6 +1,6 @@
 import type { Color, Game, Shape } from '@game/engine';
 import { Dialog } from './Dialog';
-import { COLORS, colorOf, interactionOf, type Look, SHAPES } from './look';
+import { COLORS, colorOf, interactionOf, type Look, shapesOf } from './look';
 import { reactionOf } from './mood';
 import { BeadPicture } from './Pictures';
 import { texts } from './texts';
@@ -35,7 +35,7 @@ export function LookDialog({ game, look, target, onShape, onColor, onClose }: Pr
       {commands.map((command) => (
         <fieldset key={command}>
           <legend>{nameOf(command)}</legend>
-          {SHAPES.map((shape) => (
+          {shapesOf(game.level).map((shape) => (
             <button
               key={shape}
               type="button"

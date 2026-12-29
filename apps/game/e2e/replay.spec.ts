@@ -6,11 +6,25 @@ const world = (page: Page) => page.getByRole('img', { name: 'Le robot et son mon
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 const command = (page: Page, name: RegExp) => page.getByRole('button', { name });
 
-/** A browser where levels 0 to 10 have already been won. */
+/** A browser where levels 0 to 12 have already been won. */
 async function open(page: Page, id: string) {
   await page.addInitScript(() => {
     if (localStorage.getItem('little-ai')) return;
-    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8, 8: 8, 9: 23, 10: 23 };
+    const won = {
+      0: 10,
+      1: 10,
+      2: 10,
+      3: 10,
+      4: 10,
+      5: 6,
+      6: 6,
+      7: 8,
+      8: 8,
+      9: 23,
+      10: 23,
+      11: 9,
+      12: 10,
+    };
     localStorage.setItem(
       'little-ai',
       JSON.stringify({ version: 1, won, looks: {}, game: null, sound: false }),
@@ -91,9 +105,9 @@ test('the back button turns the light off and keeps the game', async ({ page }) 
 
 test('the replay can be used with the keyboard only', async ({ page }) => {
   // The last level so far leads back to the map.
-  await open(page, '10');
+  await open(page, '12');
   for (const key of ['Digit1', 'Digit2', 'Digit3']) await page.keyboard.press(key);
-  await expect(told(page)).toContainText('la tuile');
+  await expect(told(page)).toContainText(/^Il (avance|fait)/);
   await page.getByRole('region', { name: 'Explication' }).focus();
   await link(page, 'J’ai compris').focus();
   await page.keyboard.press('Enter');
@@ -174,6 +188,18 @@ test('without 3D, the drawing shows the ten places of the carousel', async ({ pa
   await command(page, /^Commande \d, triangle/).click();
   await expect(told(page)).toContainText('Le carrousel tourne');
   await expect(world(page).locator('.place')).toHaveCount(9);
+});
+
+test('without 3D, the drawing shows the cells of a room as the robot meets them', async ({
+  page,
+}) => {
+  await without3d(page);
+  await open(page, '11');
+  await expect(world(page).locator('rect.ground')).toHaveCount(1);
+  await command(page, /demi-rond droit/).click();
+  await command(page, /triangle vers le haut/).click();
+  await expect(told(page)).toHaveText('Il avance et se cogne au mur. Il reste sur place.');
+  await expect(world(page).locator('.bricks')).toHaveCount(1);
 });
 
 test('the drawing takes over when the 3D cannot be downloaded or stops', async ({ page }) => {

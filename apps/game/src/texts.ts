@@ -3,10 +3,16 @@ import type { StepEvent } from '@game/world3d';
 
 type NameOf = (command: string) => string;
 
-const SHAPES: Partial<Record<Shape, string>> = {
+const SHAPES: Record<Shape, string> = {
   circle: 'rond',
   square: 'carré',
   'triangle-right': 'triangle',
+  'triangle-up': 'triangle vers le haut',
+  'triangle-down': 'triangle vers le bas',
+  'half-circle-left': 'demi-rond gauche',
+  'half-circle-right': 'demi-rond droit',
+  'trapezoid-left': 'trapèze gauche',
+  'trapezoid-right': 'trapèze droit',
 };
 
 /** Every text the player reads, in French first. */
@@ -134,7 +140,7 @@ export const texts = {
   scoreRule: 'avec les dix dernières billes',
   gauge: (gained: number, lost: number) =>
     `Points gagnés : ${gained}. Points perdus : ${lost}. Le but est un score de 10.`,
-  shape: (shape: Shape | undefined) => (shape && SHAPES[shape]) || 'forme à choisir',
+  shape: (shape: Shape | undefined) => (shape ? SHAPES[shape] : 'forme à choisir'),
   color: {
     white: 'blanc',
     green: 'vert',
@@ -202,6 +208,10 @@ export const texts = {
         'Il retourne la tuile sans la toucher. Il ne sait pas quelle face est devant lui.',
       passRound: 'Il pousse la tuile ronde. C’est tout doux ! Le carrousel tourne d’une tuile.',
       passFlat: 'Il pousse la tuile plate. Elle ne lui fait rien. Le carrousel tourne d’une tuile.',
+      advance: 'Il avance d’une case. Quel plaisir\u00a0!',
+      bump: 'Il avance et se cogne au mur. Il reste sur place.',
+      turnLeft: 'Il fait un quart de tour vers sa gauche. Ça le fatigue.',
+      turnRight: 'Il fait un quart de tour vers sa droite. Ça le fatigue.',
     } satisfies Record<StepEvent, string>,
     /** What the whole level was about, once every command has been tried. */
     worlds: {
@@ -227,6 +237,10 @@ export const texts = {
         `Dix tuiles sur un carrousel : ${name('touch')} touche celle de devant, ${name('flip')} la retourne, ${name('move')} fait venir la suivante. Une tuile retournée le reste : il faut toutes les ranger du bon côté.`,
       '10': (name) =>
         `Le même carrousel qu’au niveau 9 : ${name('touch')} touche la tuile, ${name('flip')} la retourne, ${name('move')} fait venir la suivante. Ce que tu ranges reste rangé.`,
+      '11': (name) =>
+        `Une pièce de quatre cases, fermée par des murs : ${name('forward')} le fait avancer, ${name('turnLeft')} et ${name('turnRight')} le font tourner sur place. Une case, un quart de tour : il fait le tour de la pièce sans se cogner.`,
+      '12': (name) =>
+        `Un couloir de deux cases : ${name('forward')} le fait avancer, ${name('turnLeft')} et ${name('turnRight')} le font tourner sur place. Au bout, il lui faut deux quarts de tour pour repartir.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
   },
   /** Three hints per level, from vague to precise. None of them gives the solution. */
@@ -288,6 +302,16 @@ export const texts = {
         'Une seule commande peut lui faire plaisir, mais pas à chaque fois. Donne une couleur à chaque mot.',
         `Joue ${name('move')} une vingtaine de fois de suite. Son plaisir suit un rythme : que se passe-t-il entre deux ?`,
         `Une commande vérifie, une autre change pour longtemps. Que faire quand ${name('touch')} donne le mot décevant ?`,
+      ],
+      '11': (name) => [
+        'La même commande peut lui plaire, puis lui faire mal. Qu’as-tu joué entre les deux ?',
+        `Joue ${name('forward')} deux fois de suite. Puis recommence, en jouant ${name('turnLeft')} entre les deux.`,
+        `Joue ${name('turnLeft')}, puis ${name('turnRight')} : est-ce que ça change quelque chose ? Et si tu n’en gardes qu’une des deux ?`,
+      ],
+      '12': (name) => [
+        'Deux commandes ne lui plaisent jamais. Elles servent pourtant à préparer la suite.',
+        `Quand ${name('forward')} lui fait mal, joue ${name('turnLeft')}, puis réessaie. Que se passe-t-il si tu insistes ?`,
+        'Imagine qu’il tourne sur lui-même au bout d’un couloir. Comment peut-il repartir d’où il vient ?',
       ],
     } as Readonly<Record<string, (name: NameOf) => readonly string[]>>,
   },
@@ -358,6 +382,16 @@ export const texts = {
         move: 'il pousse la tuile, qu’il aime si elle est ronde, puis le carrousel amène la suivante.',
         flip: 'il retourne la tuile, sans sentir la nouvelle face. Elle reste comme il l’a laissée.',
       },
+      '11': {
+        turnLeft: 'il fait un quart de tour vers sa gauche, sans changer de case.',
+        forward: 'il avance d’une case. S’il y a un mur, il se cogne et reste sur place.',
+        turnRight: 'il fait un quart de tour vers sa droite, sans changer de case.',
+      },
+      '12': {
+        turnLeft: 'il fait un quart de tour vers sa gauche, sans changer de case.',
+        forward: 'il avance d’une case. S’il y a un mur, il se cogne et reste sur place.',
+        turnRight: 'il fait un quart de tour vers sa droite, sans changer de case.',
+      },
     } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   },
   challenge: {
@@ -401,6 +435,10 @@ export const texts = {
         `Avec ${name('move')}, il sent la tuile de devant avant de passer à la suivante. Avec ${name('flip')}, elle change de face.`,
       '10': (name) =>
         `Avec ${name('move')}, il sent la tuile de devant avant de passer à la suivante. Avec ${name('flip')}, elle change de face.`,
+      '11': (name) =>
+        `La pièce a deux cases de côté : après un pas avec ${name('forward')}, il est toujours face à un mur.`,
+      '12': (name) =>
+        `Le couloir n’a que deux cases : après un pas avec ${name('forward')}, il est au bout, et il doit faire demi-tour.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
     whyPlan: {
       '1': (name, best) =>
@@ -427,6 +465,14 @@ export const texts = {
         best === 'eat'
           ? 'Cette tuile et la suivante sont toutes les deux du bon côté : il peut se régaler deux fois.'
           : `La tuile est du mauvais côté. La retourner avec ${name(best)} ne coûte rien, puis il se régale.`,
+      '11': (name, best) =>
+        best === 'forward'
+          ? `La case devant lui est libre : avec ${name(best)}, il en profite tout de suite.`
+          : `Il est face à un mur. Avec ${name(best)}, il se tourne vers une case libre, puis il avance.`,
+      '12': (name, best) =>
+        best === 'forward'
+          ? `La case devant lui est libre : avec ${name(best)}, il en profite tout de suite.`
+          : `Il est face à un mur. Avec ${name(best)}, il se tourne vers une case libre, puis il avance.`,
     } as Readonly<Record<string, (name: NameOf, best: string) => string>>,
   },
   next: 'Niveau suivant',
