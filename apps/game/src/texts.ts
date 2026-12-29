@@ -200,6 +200,8 @@ export const texts = {
       flipToFlat: 'Il retourne la tuile. La face plate est devant lui.',
       flipUnseen:
         'Il retourne la tuile sans la toucher. Il ne sait pas quelle face est devant lui.',
+      passRound: 'Il pousse la tuile ronde. C’est tout doux ! Le carrousel tourne d’une tuile.',
+      passFlat: 'Il pousse la tuile plate. Elle ne lui fait rien. Le carrousel tourne d’une tuile.',
     } satisfies Record<StepEvent, string>,
     /** What the whole level was about, once every command has been tried. */
     worlds: {
@@ -221,6 +223,10 @@ export const texts = {
         `Une tuile à deux faces : ${name('touch')} la touche, ${name('eat')} la mange. La retourner avec ${name('flip')} ne coûte rien et montre l’autre face.`,
       '8': (name) =>
         `Une tuile à deux faces : ${name('eat')} la mange et ${name('flip')} la retourne, mais sans rien sentir. Il faut la toucher avec ${name('touch')} pour savoir.`,
+      '9': (name) =>
+        `Dix tuiles sur un carrousel : ${name('touch')} touche celle de devant, ${name('flip')} la retourne, ${name('move')} fait venir la suivante. Une tuile retournée le reste : il faut toutes les ranger du bon côté.`,
+      '10': (name) =>
+        `Le même carrousel qu’au niveau 9 : ${name('touch')} touche la tuile, ${name('flip')} la retourne, ${name('move')} fait venir la suivante. Ce que tu ranges reste rangé.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
   },
   /** Three hints per level, from vague to precise. None of them gives the solution. */
@@ -272,6 +278,16 @@ export const texts = {
         'Une commande répond toujours la même chose. Pourtant, elle change quelque chose.',
         `Joue ${name('touch')}, puis ${name('flip')}, puis encore ${name('touch')}. Compare la première bille et la dernière.`,
         `Certaines commandes changent le monde, une autre le vérifie. Laquelle jouer juste avant ${name('eat')} ?`,
+      ],
+      '9': (name) => [
+        'Ici, rien ne fait mal. Mais le monde se souvient de ce que tu as fait.',
+        `Joue ${name('move')} une vingtaine de fois de suite et regarde la suite des couleurs. Vois-tu quand elle recommence ?`,
+        `Joue ${name('flip')} une seule fois, puis ${name('move')} jusqu’à revenir au même endroit. Qu’est-ce qui a changé ?`,
+      ],
+      '10': (name) => [
+        'Une seule commande peut lui faire plaisir, mais pas à chaque fois. Donne une couleur à chaque mot.',
+        `Joue ${name('move')} une vingtaine de fois de suite. Son plaisir suit un rythme : que se passe-t-il entre deux ?`,
+        `Une commande vérifie, une autre change pour longtemps. Que faire quand ${name('touch')} donne le mot décevant ?`,
       ],
     } as Readonly<Record<string, (name: NameOf) => readonly string[]>>,
   },
@@ -332,6 +348,16 @@ export const texts = {
         eat: 'il mange la tuile. La face ronde est délicieuse, la face plate est très mauvaise.',
         flip: 'il retourne la tuile, sans sentir la nouvelle face.',
       },
+      '9': {
+        touch: 'il touche la tuile de devant, sans rien changer.',
+        move: 'il pousse la tuile, qu’il aime si elle est ronde, puis le carrousel amène la suivante.',
+        flip: 'il retourne la tuile, sans sentir la nouvelle face. Elle reste comme il l’a laissée.',
+      },
+      '10': {
+        touch: 'il touche la tuile de devant, sans rien changer.',
+        move: 'il pousse la tuile, qu’il aime si elle est ronde, puis le carrousel amène la suivante.',
+        flip: 'il retourne la tuile, sans sentir la nouvelle face. Elle reste comme il l’a laissée.',
+      },
     } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   },
   challenge: {
@@ -371,6 +397,10 @@ export const texts = {
         `La face change avec ${name('flip')}, et les nouvelles tuiles alternent : une bonne, une mauvaise.`,
       '8': (name) =>
         `La face change avec ${name('flip')}, même s’il ne le sent pas. Pour vérifier sans risque, il y a ${name('touch')}.`,
+      '9': (name) =>
+        `Avec ${name('move')}, il sent la tuile de devant avant de passer à la suivante. Avec ${name('flip')}, elle change de face.`,
+      '10': (name) =>
+        `Avec ${name('move')}, il sent la tuile de devant avant de passer à la suivante. Avec ${name('flip')}, elle change de face.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
     whyPlan: {
       '1': (name, best) =>

@@ -17,4 +17,6 @@ Theories, opened hints and best challenge results are new. A version 1 save or e
 
 ## Limits
 
-The engine lists all the states of a level. This is instant for levels 0 to 8, and to be measured again for the levels in a room (11 to 17).
+The engine lists all the states of a level. This is instant for levels 0 to 8. The carousel of levels 9 and 10 has 1,024 states, because its tiles are listed from the one in front of the robot rather than from a fixed one. What is computed for a level is kept. This is to be measured again for the levels in a room (11 to 17).
+
+The beads never tell enough about the carousel to know the best way to start. Its third question is another prediction.

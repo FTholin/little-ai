@@ -67,26 +67,32 @@ describe('challenge', () => {
     );
   });
 
-  it.each(PLAYABLE)('draws two different predictions, then a plan, in level $id', (level) => {
-    for (let seed = 0; seed < 2000; seed++) {
-      const questions = drawChallenge(level, seed);
-      expect(questions.map(({ kind }) => kind)).toEqual(['prediction', 'prediction', 'plan']);
-      const [first, second, plan] = questions;
-      if (first?.kind !== 'prediction' || second?.kind !== 'prediction') throw new Error();
-      expect(first.answer.points).not.toBe(second.answer.points);
-      for (const { choices, answer } of [first, second]) {
-        const results = choices.map(({ result }) => result);
-        expect(new Set(results).size).toBe(results.length);
-        expect(results.length).toBeGreaterThan(1);
-        expect(results.filter((result) => result === answer.result)).toHaveLength(1);
+  it.each(PLAYABLE)(
+    'draws two different predictions, then a last question, in level $id',
+    (level) => {
+      // The beads never tell the best way to start on the carousel of levels 9 and 10.
+      const lastKind = ['9', '10'].includes(level.id) ? 'prediction' : 'plan';
+      for (let seed = 0; seed < 2000; seed++) {
+        const questions = drawChallenge(level, seed);
+        expect(questions.map(({ kind }) => kind)).toEqual(['prediction', 'prediction', lastKind]);
+        expect(new Set(questions).size).toBe(3);
+        const [first, second, last] = questions;
+        if (first?.kind !== 'prediction' || second?.kind !== 'prediction') throw new Error();
+        expect(first.answer.points).not.toBe(second.answer.points);
+        for (const { choices, answer } of [first, second]) {
+          const results = choices.map(({ result }) => result);
+          expect(new Set(results).size).toBe(results.length);
+          expect(results.length).toBeGreaterThan(1);
+          expect(results.filter((result) => result === answer.result)).toHaveLength(1);
+        }
+        if (last?.kind !== 'plan') continue;
+        expect(last.best[0]?.command).toBe(last.answer);
+        expect(total(last.best)).toBe(
+          Math.max(...earnings(level, last.shown.at(-1)?.state).values()),
+        );
       }
-      if (plan?.kind !== 'plan') throw new Error();
-      expect(plan.best[0]?.command).toBe(plan.answer);
-      expect(total(plan.best)).toBe(
-        Math.max(...earnings(level, plan.shown.at(-1)?.state).values()),
-      );
-    }
-  });
+    },
+  );
 
   it('gives the same questions for the same seed', () => {
     expect(drawChallenge(level5, 7)).toEqual(drawChallenge(level5, 7));

@@ -6,11 +6,11 @@ const world = (page: Page) => page.getByRole('img', { name: 'Le robot et son mon
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 const command = (page: Page, name: RegExp) => page.getByRole('button', { name });
 
-/** A browser where levels 0 to 8 have already been won. */
+/** A browser where levels 0 to 10 have already been won. */
 async function open(page: Page, id: string) {
   await page.addInitScript(() => {
     if (localStorage.getItem('little-ai')) return;
-    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8, 8: 8 };
+    const won = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8, 8: 8, 9: 23, 10: 23 };
     localStorage.setItem(
       'little-ai',
       JSON.stringify({ version: 1, won, looks: {}, game: null, sound: false }),
@@ -91,7 +91,7 @@ test('the back button turns the light off and keeps the game', async ({ page }) 
 
 test('the replay can be used with the keyboard only', async ({ page }) => {
   // The last level so far leads back to the map.
-  await open(page, '8');
+  await open(page, '10');
   for (const key of ['Digit1', 'Digit2', 'Digit3']) await page.keyboard.press(key);
   await expect(told(page)).toContainText('la tuile');
   await page.getByRole('region', { name: 'Explication' }).focus();
@@ -165,6 +165,15 @@ test('without 3D, a drawing shows the world and nothing is blocked', async ({ pa
   await expect(tiles).toHaveCount(2);
   await link(page, 'J’ai compris').click();
   await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
+});
+
+test('without 3D, the drawing shows the ten places of the carousel', async ({ page }) => {
+  await without3d(page);
+  await open(page, '9');
+  await expect(world(page).locator('.place')).toHaveCount(10);
+  await command(page, /^Commande \d, triangle/).click();
+  await expect(told(page)).toContainText('Le carrousel tourne');
+  await expect(world(page).locator('.place')).toHaveCount(9);
 });
 
 test('the drawing takes over when the 3D cannot be downloaded or stops', async ({ page }) => {

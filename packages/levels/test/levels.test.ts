@@ -10,6 +10,8 @@ import {
   level6,
   level7,
   level8,
+  level9,
+  level10,
 } from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -21,8 +23,15 @@ function play<S, C extends string, R extends string>(level: Level<S, C, R>, sequ
 
 const repeat = <T>(pattern: T[], times: number): T[] => Array(times).fill(pattern).flat();
 
-/** Explores every possible sequence, move by move, until the first win. */
-function minimumMoves(level: Level, limit = 30): number | null {
+/**
+ * Explores every possible sequence, move by move, until the first win.
+ * It gives up on a sequence that could not win by `limit`, even with the best points from now on.
+ */
+function minimumMoves(level: Level, limit: number, most: number): number | null {
+  const canWin = (points: number[], left: number) =>
+    Array.from({ length: left + 1 }, (_, more) => [...points, ...Array(more).fill(most)]).some(
+      (possible) => score(possible) >= 10,
+    );
   let positions = [{ state: level.start, points: [] as number[] }];
   for (let moves = 1; moves <= limit; moves++) {
     const following = new Map<string, (typeof positions)[number]>();
@@ -30,7 +39,9 @@ function minimumMoves(level: Level, limit = 30): number | null {
       for (const command of level.commands) {
         const effect = level.play(state, command);
         const position = { state: effect.state, points: [...points, effect.points].slice(-10) };
+        expect(effect.points).toBeLessThanOrEqual(most);
         if (score(position.points) >= 10) return moves;
+        if (!canWin(position.points, limit - moves)) continue;
         following.set(JSON.stringify(position), position);
       }
     }
@@ -203,6 +214,39 @@ describe('levels 6 to 8', () => {
   });
 });
 
+describe('levels 9 and 10', () => {
+  it('level 9 shows the side when touching and leaving a tile, never when flipping it', () => {
+    expect(play(level9, ['touch', 'flip', 'touch', 'move', 'touch', 'move', 'move'])).toEqual([
+      ['bad', 0],
+      ['unseen', 0],
+      ['good', 0],
+      ['good', 1],
+      ['good', 0],
+      ['good', 1],
+      ['bad', 0],
+    ]);
+  });
+
+  it('level 9 brings the ten tiles back as they were left', () => {
+    const sides = (commands: ('touch' | 'move' | 'flip')[]) =>
+      play(level9, [...commands, ...repeat(['move' as const], 10)])
+        .slice(commands.length)
+        .map(([side]) => side);
+    const start = repeat(['bad', 'good'], 5);
+    expect(sides([])).toEqual(start);
+    expect(sides(repeat(['move'], 10))).toEqual(start);
+    expect(sides(['flip', ...repeat(['move' as const], 10)])).toEqual(['good', ...start.slice(1)]);
+  });
+
+  it('level 10 keeps every rule of level 9', () => {
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...level9.commands), { maxLength: 60 }), (sequence) => {
+        expect(play(level10, sequence)).toEqual(play(level9, sequence));
+      }),
+    );
+  });
+});
+
 describe('minimum moves to win', () => {
   const win = <S, C extends string, R extends string>(level: Level<S, C, R>, sequence: C[]) =>
     movesToWin(playSequence(level, sequence).map(({ points }) => points));
@@ -219,21 +263,26 @@ describe('minimum moves to win', () => {
     expect(win(level6, repeat([...observe], 2))).toBe(6);
     expect(win(level7, repeat([...observe], 3))).toBe(8);
     expect(win(level8, repeat([...observe], 3))).toBe(8);
+    const tidy = [...repeat(['flip', 'move', 'move'] as const, 5), ...repeat(['move'] as const, 8)];
+    expect(win(level9, [...tidy])).toBe(23);
+    expect(win(level10, [...tidy])).toBe(23);
   });
 
   // "Minimum" column of docs/rules.md.
   it.each([
-    [level0, 10],
-    [level1, 10],
-    [level2, 10],
-    [level3, 10],
-    [level4, 10],
-    [level5, 6],
-    [level6, 6],
-    [level7, 8],
-    [level8, 8],
-  ] as [Level, number][])('cannot be beaten, case %#', (level, minimum) => {
-    expect(minimumMoves(level)).toBe(minimum);
+    [level0, 10, 1],
+    [level1, 10, 1],
+    [level2, 10, 1],
+    [level3, 10, 1],
+    [level4, 10, 3],
+    [level5, 6, 3],
+    [level6, 6, 3],
+    [level7, 8, 2],
+    [level8, 8, 2],
+    [level9, 23, 1],
+    [level10, 23, 1],
+  ] as [Level, number, number][])('cannot be beaten, case %#', (level, minimum, most) => {
+    expect(minimumMoves(level, minimum, most)).toBe(minimum);
   });
 });
 
@@ -258,6 +307,8 @@ describe('presentation', () => {
       ['6', false, true, 3, 100],
       ['7', false, true, 3, 100],
       ['8', false, true, 3, 100],
+      ['9', true, true, 3, 100],
+      ['10', false, true, 3, 100],
     ]);
   });
 
@@ -277,6 +328,10 @@ describe('presentation', () => {
     expect(level5.appearance).toEqual({
       shapes: { touch: 'square', eat: 'triangle-right', flip: 'circle' },
       colors: { good: 'green', bad: 'red' },
+    });
+    expect(level9.appearance).toEqual({
+      shapes: { touch: 'square', move: 'triangle-right', flip: 'circle' },
+      colors: { good: 'green', bad: 'red', unseen: 'orange' },
     });
   });
 });
