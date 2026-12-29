@@ -2,7 +2,8 @@ import { type Game, gauge, type Level, playMove, resumeGame, score, startGame } 
 import { LEVELS } from '@game/levels';
 import { hasWorld } from '@game/world3d';
 import { type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
-import { cry } from './cry';
+import { criesOf, cryOf } from './cries';
+import { playCry, prepareCries } from './cry';
 import { GuideDialog } from './GuideDialog';
 import { HintDialog } from './HintDialog';
 import { hintFor } from './hints';
@@ -86,6 +87,9 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
     texts.commandName(game.commands.indexOf(command) + 1, look.shapes[command]);
 
   useEffect(() => updateSave((saved) => withGame(saved, seed, game)), [seed, game]);
+  useEffect(() => {
+    if (sound) prepareCries(criesOf(level));
+  }, [sound, level]);
 
   function restart() {
     const newOne = newSeed();
@@ -102,7 +106,8 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
     setSuggested(replayed === null ? null : replayed + 1);
     setSeries({ current: inSeries, longest: Math.max(series.longest, inSeries) });
     updateSave((saved) => withMovePlayed(saved, level));
-    if (sound) cry(level.commands.indexOf(command), after.moves.at(-1)?.points ?? 0, volume);
+    const move = after.moves.at(-1);
+    if (sound && move) playCry(cryOf(level, move), volume);
   }
 
   const setLook = (changed: Look) =>

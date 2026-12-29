@@ -121,8 +121,7 @@ test('the volume changes the strength of the cries', async ({ page }) => {
     Object.assign(window, { heard });
     const original = AudioParam.prototype.setValueAtTime;
     AudioParam.prototype.setValueAtTime = function (value, time) {
-      // Pitches are far above 1, strengths never are.
-      if (value < 1) heard.push(value);
+      heard.push(value);
       return original.call(this, value, time);
     };
   });
@@ -201,6 +200,8 @@ test('the progress can be exported, erased and imported again, even during a lev
 test('changing the animations with the light on keeps the replay', async ({ page }) => {
   await open(page);
   await page.goto('/#replay-0');
+  // Until the screen changes, the key would still play in level 1.
+  await expect(page.getByRole('heading', { name: 'Niveau 0' })).toBeVisible();
   await page.keyboard.press('Digit1');
   const told = page.getByTestId('told');
   await expect(told).toContainText(/Il (avance|recule)/);
