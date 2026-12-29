@@ -1,5 +1,15 @@
 import type { Level } from '@game/engine';
-import { level0, level1, level2, level3, level4, level5 } from '@game/levels';
+import {
+  level0,
+  level1,
+  level2,
+  level3,
+  level4,
+  level5,
+  level6,
+  level7,
+  level8,
+} from '@game/levels';
 import type { Move, Side, Stage, Step, StepEvent, Tile } from './stage';
 
 /** One move with the types of its level. */
@@ -141,9 +151,15 @@ const backAndForth = script(level4, {
   },
 });
 
-const twoSidedTile = script(level5, {
+/** Levels 5 to 8: one tile with two sides. */
+const twoSidedTile = {
   open: () => IN_THE_MIDDLE,
-  step({ command, state, stateBefore, result }, stage, move) {
+  step(
+    play: Play<typeof level5.start, (typeof level5.commands)[number], string>,
+    stage: Stage,
+    move: Move,
+  ): Part {
+    const { command, state, stateBefore, result } = play;
     const faceOf = (side: string): Tile['face'] => (side === 'good' ? 'round' : 'flat');
     const back = stage.right?.back ?? null;
     const before = meet(
@@ -162,12 +178,22 @@ const twoSidedTile = script(level5, {
         // The next tile stays hidden until the robot meets it.
         return { ...shared, event: event('eatRound', 'eatFlat'), after: IN_THE_MIDDLE };
       case 'flip': {
-        const right = { face: faceOf(state.side), met: move, back: stage.right?.met ?? null };
-        return { ...shared, event: event('flipToRound', 'flipToFlat'), after: { ...stage, right } };
+        const unseen = result === 'unseen';
+        const right = {
+          face: faceOf(state.side),
+          // A side that was not perceived keeps the color of the last move that met it.
+          met: unseen ? back : move,
+          back: stage.right?.met ?? null,
+        };
+        return {
+          ...shared,
+          event: unseen ? 'flipUnseen' : event('flipToRound', 'flipToFlat'),
+          after: { ...stage, right },
+        };
       }
     }
   },
-});
+};
 
 const SCRIPTS: Readonly<Record<string, Script<unknown, string, string>>> = Object.fromEntries([
   oneAheadOneBehind,
@@ -175,7 +201,10 @@ const SCRIPTS: Readonly<Record<string, Script<unknown, string, string>>> = Objec
   script(level2, tippingTiles),
   script(level3, tippingTiles),
   backAndForth,
-  twoSidedTile,
+  script(level5, twoSidedTile),
+  script(level6, twoSidedTile),
+  script(level7, twoSidedTile),
+  script(level8, twoSidedTile),
 ]);
 
 /** Ties a script to its level. The types are checked here, then forgotten as in `LEVELS`. */

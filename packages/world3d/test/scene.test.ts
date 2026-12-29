@@ -43,7 +43,7 @@ function openLevel(level: Level, calm = false) {
   return { world, play, wait, stage: () => stage };
 }
 
-/** Meets every kind of step of the six levels. */
+/** Meets every kind of step of every level. */
 const journey = (level: Level) => [...level.commands, ...level.commands].flatMap((c) => [c, c, c]);
 
 describe('3D scene', () => {

@@ -17,4 +17,4 @@ Theories, opened hints and best challenge results are new. A version 1 save or e
 
 ## Limits
 
-The engine lists all the states of a level. This is instant for levels 0 to 5, and to be measured again for the levels in a room (11 to 17).
+The engine lists all the states of a level. This is instant for levels 0 to 8, and to be measured again for the levels in a room (11 to 17).

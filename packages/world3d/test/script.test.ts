@@ -1,5 +1,5 @@
 import { type Level, playSequence } from '@game/engine';
-import { LEVELS, level0, level1, level2, level3, level4, level5 } from '@game/levels';
+import { LEVELS, level0, level1, level2, level3, level4, level5, level8 } from '@game/levels';
 import { hasWorld, nextStep, openStage, type Stage, type Step } from '@game/world3d';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -82,6 +82,23 @@ describe('what each move shows', () => {
     expect(right?.back).toMatchObject({ command: 'touch', result: 'bad' });
     expect(last(level5, ['touch', 'eat']).right).toBeUndefined();
   });
+
+  it('level 8: the side that was not perceived has no color until the robot touches it', () => {
+    expect(events(level8, ['flip', 'touch', 'eat'])).toEqual([
+      'flipUnseen',
+      'touchRound',
+      'eatRound',
+    ]);
+    expect(last(level8, ['flip']).right).toEqual({ face: 'round', met: null, back: null });
+    const touched = last(level8, ['touch', 'flip']).right;
+    expect(touched).toMatchObject({ face: 'round', met: null, back: { result: 'bad' } });
+    // Flipped back, the side it touched before is still known.
+    expect(last(level8, ['touch', 'flip', 'flip']).right).toMatchObject({
+      face: 'flat',
+      met: { command: 'touch', result: 'bad' },
+      back: null,
+    });
+  });
 });
 
 describe('every level', () => {
@@ -105,9 +122,10 @@ describe('every level', () => {
           // The robot always stands where the state says, no matter when the light was turned on.
           expect(after.robot.place).toBe(openStage(level, move.state).robot.place);
           // The tile the robot met takes the color of this very move.
-          if (after[toward] && step.gesture !== 'turn') expect(after[toward]?.met).toBe(move);
+          const met = step.gesture !== 'turn' && step.event !== 'flipUnseen';
+          if (after[toward] && met) expect(after[toward]?.met).toBe(move);
           expect(before.layout).toBe(after.layout);
-          if (level === (level5 as Level)) {
+          if (['5', '6', '7', '8'].includes(level.id)) {
             const { side } = (move as unknown as { stateBefore: { side: string } }).stateBefore;
             expect(before.right?.face).toBe(side === 'good' ? 'round' : 'flat');
           }

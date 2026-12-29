@@ -1,5 +1,16 @@
 import { type Level, movesToWin, playSequence, score } from '@game/engine';
-import { LEVELS, level0, level1, level2, level3, level4, level5 } from '@game/levels';
+import {
+  LEVELS,
+  level0,
+  level1,
+  level2,
+  level3,
+  level4,
+  level5,
+  level6,
+  level7,
+  level8,
+} from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -144,6 +155,54 @@ describe('level 5', () => {
   });
 });
 
+describe('levels 6 to 8', () => {
+  const sequences = fc.array(fc.constantFrom(...level5.commands), { maxLength: 60 });
+
+  it('level 6 keeps every rule of level 5', () => {
+    fc.assert(
+      fc.property(sequences, (sequence) => {
+        expect(play(level6, sequence)).toEqual(play(level5, sequence));
+      }),
+    );
+  });
+
+  it('level 7 only changes the points of level 5', () => {
+    expect(play(level7, ['touch', 'flip', 'eat', 'eat', 'eat', 'flip', 'flip'])).toEqual([
+      ['bad', 0],
+      ['good', 0],
+      ['good', 2],
+      ['good', 2],
+      ['bad', -10],
+      ['bad', 0],
+      ['good', 0],
+    ]);
+    fc.assert(
+      fc.property(sequences, (sequence) => {
+        const results = (level: typeof level5) => play(level, sequence).map(([result]) => result);
+        expect(results(level7)).toEqual(results(level5));
+      }),
+    );
+  });
+
+  it('level 8 hides the flipped side, and changes nothing else', () => {
+    expect(play(level8, ['flip', 'touch', 'flip', 'touch', 'eat'])).toEqual([
+      ['unseen', 0],
+      ['good', 0],
+      ['unseen', 0],
+      ['bad', 0],
+      ['bad', -10],
+    ]);
+    fc.assert(
+      fc.property(sequences, (sequence) => {
+        const expected = play(level7, sequence).map(([result, points], index) =>
+          sequence[index] === 'flip' ? ['unseen', points] : [result, points],
+        );
+        expect(play(level8, sequence)).toEqual(expected);
+      }),
+    );
+  });
+});
+
 describe('minimum moves to win', () => {
   const win = <S, C extends string, R extends string>(level: Level<S, C, R>, sequence: C[]) =>
     movesToWin(playSequence(level, sequence).map(({ points }) => points));
@@ -157,6 +216,9 @@ describe('minimum moves to win', () => {
     expect(win(level4, repeat([...pairs], 3))).toBe(10);
     const observe = ['flip', 'eat', 'eat'] as const;
     expect(win(level5, repeat([...observe], 2))).toBe(6);
+    expect(win(level6, repeat([...observe], 2))).toBe(6);
+    expect(win(level7, repeat([...observe], 3))).toBe(8);
+    expect(win(level8, repeat([...observe], 3))).toBe(8);
   });
 
   // "Minimum" column of docs/rules.md.
@@ -167,6 +229,9 @@ describe('minimum moves to win', () => {
     [level3, 10],
     [level4, 10],
     [level5, 6],
+    [level6, 6],
+    [level7, 8],
+    [level8, 8],
   ] as [Level, number][])('cannot be beaten, case %#', (level, minimum) => {
     expect(minimumMoves(level)).toBe(minimum);
   });
@@ -190,6 +255,9 @@ describe('presentation', () => {
       ['3', false, true, 3, 100],
       ['4', false, false, 2, 200],
       ['5', true, true, 3, 100],
+      ['6', false, true, 3, 100],
+      ['7', false, true, 3, 100],
+      ['8', false, true, 3, 100],
     ]);
   });
 

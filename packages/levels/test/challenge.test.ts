@@ -7,7 +7,7 @@ import {
   type Question,
   questionsOf,
 } from '@game/engine';
-import { LEVELS, level0, level3, level4, level5 } from '@game/levels';
+import { LEVELS, level0, level3, level4, level5, level6, level7, level8 } from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -102,13 +102,17 @@ describe('challenge', () => {
     expect(asked).toContainEqual(['plan', 'goLeft/pleasant']);
   });
 
-  it('never makes the plan depend on something level 4 or 5 explains differently', () => {
+  it('never makes the plan depend on something levels 4 to 8 explain differently', () => {
     const plans = (level: Level) => questionsOf(level).filter(({ kind }) => kind === 'plan');
-    // The written explanations rely on these: always leave in level 4, never touch in level 5.
+    // The written explanations rely on these: always leave in level 4, never touch in levels 5 to 8.
     for (const { shown, answer } of plans(level4)) {
       expect(answer).not.toBe(shown.at(-1)?.command);
     }
-    expect(new Set(plans(level5).map(({ answer }) => answer))).toEqual(new Set(['flip', 'eat']));
+    for (const level of [level5, level6, level7, level8] as Level[]) {
+      expect(new Set(plans(level).map(({ answer }) => answer)), level.id).toEqual(
+        new Set(level.id === '8' ? ['flip'] : ['flip', 'eat']),
+      );
+    }
   });
 
   it('lists each command with each of its results', () => {
