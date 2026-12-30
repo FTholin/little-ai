@@ -37,8 +37,11 @@ const keyOf = ({ x, y }: Spot) => `${x},${y}`;
 export interface RoomModel {
   readonly root: Group;
   show(stage: RoomStage, paint: Paint): void;
-  /** The movements of a step. The room must already show the world before it. */
-  move(step: RoomStep, known: RoomStage, robot: Robot, paint: Paint): Motion;
+  /**
+   * The movements of a step. The room must already show the world before it.
+   * `known` is what was on screen until then: nothing if the player was faster than the 3D.
+   */
+  move(step: RoomStep, known: RoomStage | null, robot: Robot, paint: Paint): Motion;
 }
 
 /** The cells that the robot met: flat when they are free, raised when they are walls. */
@@ -93,7 +96,7 @@ export function createRoom(): RoomModel {
         position.z = mix(from.z, to.z, mix(a, b, ease(t)));
       };
       const color = () => paintCell(cell, spot, paint);
-      const isNew = !known.known.some((other) => keyOf(other) === keyOf(spot));
+      const isNew = !known?.known.some((other) => keyOf(other) === keyOf(spot));
       const appear: Clip[] = isNew
         ? [[0, APPEAR, (t) => cell.scale.setScalar(Math.max(0.03, ease(t)))]]
         : [];

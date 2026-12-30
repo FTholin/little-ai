@@ -218,7 +218,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
       y,
       z = 0,
     } = inRoom(step)
-      ? room.move(step, known as RoomStage, robot, paint)
+      ? room.move(step, known as RoomStage | null, robot, paint)
       : pathMotion(step, known as PathStage | null, paint);
     const flying = tokenOf(shape);
     recolor(flying, PAINT[paint(step.move)]);
