@@ -88,6 +88,7 @@ test('the game goes on at the same move after a reload and from the home screen'
 test('the presentation recognizes a player who comes back', async ({ page }) => {
   await winLevel0(page);
   await link(page, 'Niveau suivant').click();
+  await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
   await page.keyboard.press('Digit1');
   await expect(beads(page)).toHaveCount(1);
 
