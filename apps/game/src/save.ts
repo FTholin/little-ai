@@ -1,6 +1,6 @@
 import type { Color, Game, Level, Shape } from '@game/engine';
 import { LEVELS } from '@game/levels';
-import { COLORS, type Look, SHAPES } from './look';
+import { COLORS, type Look, shapesOf } from './look';
 
 const VERSION = 3;
 export const THEORY_LENGTH = 90;
@@ -226,7 +226,7 @@ function readLook(level: Level, value: unknown): Look | null {
     new Set(shapeEntries.map(([, shape]) => shape)).size === shapeEntries.length &&
     shapeEntries.every(
       ([command, shape]) =>
-        level.commands.includes(command) && (SHAPES as readonly unknown[]).includes(shape),
+        level.commands.includes(command) && (shapesOf(level) as readonly unknown[]).includes(shape),
     ) &&
     colorEntries.every(
       ([interaction, color]) =>

@@ -10,8 +10,24 @@ import { level7 } from './level7';
 import { level8 } from './level8';
 import { level9 } from './level9';
 import { level10 } from './level10';
+import { level11 } from './level11';
+import { level12 } from './level12';
 
-export { level0, level1, level2, level3, level4, level5, level6, level7, level8, level9, level10 };
+export {
+  level0,
+  level1,
+  level2,
+  level3,
+  level4,
+  level5,
+  level6,
+  level7,
+  level8,
+  level9,
+  level10,
+  level11,
+  level12,
+};
 
 /** The levels built so far, in the order they unlock. */
 export const LEVELS: readonly Level[] = [
@@ -26,4 +42,6 @@ export const LEVELS: readonly Level[] = [
   level8,
   level9,
   level10,
+  level11,
+  level12,
 ];

@@ -1,5 +1,5 @@
 import { type Level, playSequence, type Shape } from '@game/engine';
-import { LEVELS, level0, level2, level3 } from '@game/levels';
+import { LEVELS, level0, level2, level3, level11 } from '@game/levels';
 import { nextStep, openStage } from '@game/world3d';
 import { createScene, type Paint } from '@game/world3d/scene';
 import { type Object3D, Vector3 } from 'three';
@@ -130,6 +130,18 @@ describe('3D scene', () => {
     world.update(216);
     expect(world.camera.position.z).toBeGreaterThan(5);
     expect(picture(world.scene).length).toBeGreaterThan(hidden);
+  });
+
+  it('looks through the eyes of the robot in a room, at the cell in front of it', () => {
+    const { world, play } = openLevel(level11 as Level);
+    play(['turnLeft']);
+    world.setView('robot');
+    world.update(100_000);
+    const direction = world.camera.getWorldDirection(new Vector3());
+    // Its left is the right of the map.
+    expect(direction.x).toBeGreaterThan(0.5);
+    expect(direction.z).toBeCloseTo(0);
+    expect(direction.y).toBeLessThan(-0.3);
   });
 
   it('fits in a tall picture as well as in a wide one', () => {

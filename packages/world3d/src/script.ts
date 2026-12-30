@@ -11,8 +11,22 @@ import {
   level8,
   level9,
   level10,
+  level11,
+  level12,
 } from '@game/levels';
-import type { Move, Side, Stage, Step, StepEvent, Tile } from './stage';
+import type {
+  Move,
+  PathStage,
+  PathStep,
+  RoomStage,
+  RoomStep,
+  Side,
+  Spot,
+  Stage,
+  Step,
+  StepEvent,
+  Tile,
+} from './stage';
 
 /** One move with the types of its level. */
 interface Play<State, Command, Result> {
@@ -23,26 +37,32 @@ interface Play<State, Command, Result> {
 }
 
 /** What a level tells about a move. The rest of the step is the same for every level. */
-type Part = Omit<Step, 'move' | 'before'> & { readonly before?: Stage };
+type Told<S extends Step> = Omit<S, 'move' | 'before'> & { readonly before?: S['before'] };
+type Part = Told<PathStep>;
+type RoomPart = Told<RoomStep>;
 
 /**
  * How to show a level. A script only reads what the engine computed:
  * the world before the move, the world after it, and the perceived result.
  */
-interface Script<State, Command, Result> {
-  open(state: State): Stage;
-  step(play: Play<State, Command, Result>, stage: Stage, move: Move): Part;
+interface Script<State, Command, Result, S extends Stage = PathStage> {
+  open(state: State): S;
+  step(
+    play: Play<State, Command, Result>,
+    stage: S,
+    move: Move,
+  ): S extends RoomStage ? RoomPart : Part;
 }
 
 const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 
 /** The robot meets a tile: it appears with the look it had just before the move. */
-const meet = (stage: Stage, side: Side, face: Tile['face']): Stage => ({
+const meet = (stage: PathStage, side: Side, face: Tile['face']): PathStage => ({
   ...stage,
   [side]: { ...stage[side], face, met: stage[side]?.met ?? null },
 });
 
-const IN_THE_MIDDLE: Stage = { layout: 'near', robot: { place: 'center', facing: 'right' } };
+const IN_THE_MIDDLE: PathStage = { layout: 'near', robot: { place: 'center', facing: 'right' } };
 
 const oneAheadOneBehind = script(level0, {
   open: () => IN_THE_MIDDLE,
@@ -89,12 +109,12 @@ const sideOf = (command: string | null): Side | null =>
 
 /** Levels 2 and 3: the tile under the robot is lowered, the other one is raised. */
 const tippingTiles = {
-  open(lowered: string | null): Stage {
+  open(lowered: string | null): PathStage {
     const side = sideOf(lowered);
     const robot = { place: side ?? 'center', facing: side ? other(side) : 'right' } as const;
     return { layout: 'lying', robot };
   },
-  step(play: Play<string | null, string, string>, stage: Stage, move: Move): Part {
+  step(play: Play<string | null, string, string>, stage: PathStage, move: Move): Part {
     const toward = sideOf(play.command);
     const opened = tippingTiles.open(play.state);
     if (!toward) {
@@ -123,7 +143,7 @@ const tippingTiles = {
 };
 
 const backAndForth = script(level4, {
-  open({ previous }) {
+  open({ previous }): PathStage {
     const side = previous === 'goLeft' ? 'left' : 'right';
     return { layout: 'apart', robot: { place: previous ? side : 'center', facing: side } };
   },
@@ -132,7 +152,7 @@ const backAndForth = script(level4, {
     const full = (repeated: boolean) => (repeated ? 'flat' : 'round');
     const robot = { place: toward, facing: toward } as const;
     const opposite = stage[other(toward)];
-    const after: Stage = {
+    const after: PathStage = {
       ...stage,
       robot,
       [toward]: { face: full(state.repeated), met: move },
@@ -164,7 +184,11 @@ interface TilePlay {
 }
 
 /** Levels 5 to 10: the robot acts on a tile with two sides. */
-function atTile({ command, result, sideBefore, side }: TilePlay, stage: Stage, move: Move): Part {
+function atTile(
+  { command, result, sideBefore, side }: TilePlay,
+  stage: PathStage,
+  move: Move,
+): Part {
   const back = stage.right?.back ?? null;
   const before = meet(
     { ...stage, right: stage.right ?? { face: 'flat', met: null, back } },
@@ -207,7 +231,7 @@ function atTile({ command, result, sideBefore, side }: TilePlay, stage: Stage, m
       };
     }
     case 'move': {
-      const [next, ...others] = stage.ring as NonNullable<Stage['ring']>;
+      const [next, ...others] = stage.ring as NonNullable<PathStage['ring']>;
       const left = { face: faceOf(sideBefore), met: move, back };
       return {
         ...shared,
@@ -224,7 +248,7 @@ const oneTile = {
   open: () => IN_THE_MIDDLE,
   step(
     play: Play<typeof level5.start, (typeof level5.commands)[number], string>,
-    stage: Stage,
+    stage: PathStage,
     move: Move,
   ): Part {
     const { command, result, state, stateBefore } = play;
@@ -234,14 +258,14 @@ const oneTile = {
 
 /** Levels 9 and 10: ten tiles that come back. */
 const carousel = {
-  open: ([, ...others]: typeof level9.start): Stage => ({
+  open: ([, ...others]: typeof level9.start): PathStage => ({
     ...IN_THE_MIDDLE,
     layout: 'carousel',
     ring: others.map(() => undefined),
   }),
   step(
     play: Play<typeof level9.start, (typeof level9.commands)[number], string>,
-    stage: Stage,
+    stage: PathStage,
     move: Move,
   ): Part {
     const { command, result, state, stateBefore } = play;
@@ -249,7 +273,46 @@ const carousel = {
   },
 };
 
-const SCRIPTS: Readonly<Record<string, Script<unknown, string, string>>> = Object.fromEntries([
+const AHEAD = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] } as const;
+
+/** From level 11: the robot learns the room cell by cell. */
+const room = (width: number, height: number) => ({
+  open: (state: typeof level11.start): RoomStage => ({
+    layout: 'room',
+    width,
+    height,
+    robot: state,
+    known: [{ x: state.x, y: state.y, wall: false, met: null }],
+  }),
+  step(
+    play: Play<typeof level11.start, (typeof level11.commands)[number], string>,
+    stage: RoomStage,
+    move: Move,
+  ): RoomPart {
+    const { command, result, state, stateBefore } = play;
+    if (command !== 'forward') {
+      const gesture = command === 'turnLeft' ? 'rotateLeft' : 'rotateRight';
+      return { event: command, gesture, after: { ...stage, robot: state } };
+    }
+    const [right, down] = AHEAD[stateBefore.facing];
+    const [x, y] = [stateBefore.x + right, stateBefore.y + down];
+    const wall = result === 'wall';
+    const isAhead = (spot: Spot) => spot.x === x && spot.y === y;
+    const others = stage.known.filter((spot) => !isAhead(spot));
+    const met = stage.known.find(isAhead)?.met ?? null;
+    return {
+      event: wall ? 'bump' : 'advance',
+      gesture: wall ? 'bump' : 'advance',
+      before: { ...stage, known: [...others, { x, y, wall, met }] },
+      after: { ...stage, robot: state, known: [...others, { x, y, wall, met: move }] },
+    };
+  },
+});
+
+/** Any script, once its level is forgotten. */
+type AnyScript = Script<unknown, string, string, Stage>;
+
+const SCRIPTS: Readonly<Record<string, AnyScript>> = Object.fromEntries([
   oneAheadOneBehind,
   twoOrientations,
   script(level2, tippingTiles),
@@ -261,14 +324,16 @@ const SCRIPTS: Readonly<Record<string, Script<unknown, string, string>>> = Objec
   script(level8, oneTile),
   script(level9, carousel),
   script(level10, carousel),
+  script(level11, room(4, 4)),
+  script(level12, room(3, 4)),
 ]);
 
 /** Ties a script to its level. The types are checked here, then forgotten as in `LEVELS`. */
-function script<State, Command extends string, Result extends string>(
+function script<State, Command extends string, Result extends string, S extends Stage>(
   level: Level<State, Command, Result>,
-  part: Script<State, Command, Result>,
+  part: Script<State, Command, Result, S>,
 ) {
-  return [level.id, part as unknown as Script<unknown, string, string>] as const;
+  return [level.id, part as unknown as AnyScript] as const;
 }
 
 function scriptOf(level: Level) {
@@ -283,7 +348,8 @@ export const openStage = (level: Level, state: unknown): Stage => scriptOf(level
 /** Shows one more move, from what could be seen until then. */
 export function nextStep(level: Level, stage: Stage, move: Move): Step {
   const part = scriptOf(level).step(move, stage, move);
-  return { before: stage, ...part, move };
+  // A level always gives stages and gestures of the same kind.
+  return { before: stage, ...part, move } as Step;
 }
 
 /** `true` if the level can be shown. */

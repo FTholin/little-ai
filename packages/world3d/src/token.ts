@@ -3,6 +3,19 @@ import { ExtrudeGeometry, Shape, Vector2 } from 'three';
 
 type Corner = readonly [x: number, y: number];
 
+/** Half a circle as a polygon, from its top to its bottom. */
+const halfCircle = (side: -1 | 1): Corner[] =>
+  Array.from({ length: 13 }, (_, index) => {
+    const angle = (index * Math.PI) / 12;
+    return [side * (0.56 * Math.sin(angle) - 0.24), 0.46 * Math.cos(angle)];
+  });
+const trapezoid = (side: -1 | 1): Corner[] => [
+  [-side * 0.44, -0.46],
+  [side * 0.44, -0.26],
+  [side * 0.44, 0.26],
+  [-side * 0.44, 0.46],
+];
+
 const CORNERS: Partial<Record<ShapeName, readonly Corner[]>> = {
   square: [
     [-0.42, -0.42],
@@ -15,6 +28,20 @@ const CORNERS: Partial<Record<ShapeName, readonly Corner[]>> = {
     [0.5, 0],
     [-0.42, 0.5],
   ],
+  'triangle-up': [
+    [-0.5, -0.42],
+    [0.5, -0.42],
+    [0, 0.5],
+  ],
+  'triangle-down': [
+    [-0.5, 0.42],
+    [0, -0.5],
+    [0.5, 0.42],
+  ],
+  'half-circle-left': halfCircle(-1),
+  'half-circle-right': halfCircle(1),
+  'trapezoid-left': trapezoid(-1),
+  'trapezoid-right': trapezoid(1),
 };
 
 /** The shape of the command that was played, as a solid. Without a name yet, it is an oval. */

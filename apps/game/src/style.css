@@ -567,6 +567,12 @@ header nav .lamp {
   fill: var(--color, #a9a3a8);
 }
 
+.bricks {
+  fill: none;
+  stroke: #17131c;
+  stroke-width: 2;
+}
+
 .stage-picture .place {
   fill: #17131c;
 }

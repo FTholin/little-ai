@@ -1,6 +1,17 @@
-import { level0, level3 } from '@game/levels';
+import { LEVELS, level0, level3, level11 } from '@game/levels';
 import { describe, expect, it } from 'vitest';
-import { colorOf, startingLook, withColor, withShape } from '../src/look';
+import { colorOf, shapesOf, startingLook, withColor, withShape } from '../src/look';
+
+it('offers the shapes that the rules list for each level', () => {
+  expect(shapesOf(level0)).toEqual(['circle', 'square', 'triangle-right']);
+  expect(shapesOf(level11)).toHaveLength(8);
+  expect(shapesOf(level11)).not.toContain('triangle-right');
+  for (const level of LEVELS) {
+    for (const shape of Object.values(level.appearance?.shapes ?? {})) {
+      expect(shapesOf(level)).toContain(shape);
+    }
+  }
+});
 
 describe('look of a level', () => {
   it('starts with the shapes and colors of the rules', () => {

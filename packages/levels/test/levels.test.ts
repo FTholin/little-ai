@@ -12,6 +12,8 @@ import {
   level8,
   level9,
   level10,
+  level11,
+  level12,
 } from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -247,6 +249,51 @@ describe('levels 9 and 10', () => {
   });
 });
 
+describe('levels 11 and 12', () => {
+  it('level 11 is a square room of four cells', () => {
+    const lap = ['forward', 'turnLeft'] as const;
+    expect(play(level11, repeat([...lap], 4))).toEqual(
+      repeat(
+        [
+          ['free', 3],
+          ['turned', -1],
+        ],
+        4,
+      ),
+    );
+    // The robot is back where it started.
+    expect(playSequence(level11, repeat([...lap], 4)).at(-1)?.state).toEqual(level11.start);
+    // To its right, there is a wall.
+    expect(play(level11, ['turnRight', 'forward', 'forward'])).toEqual([
+      ['turned', -1],
+      ['wall', -3],
+      ['wall', -3],
+    ]);
+  });
+
+  it('level 12 is a corridor of two cells', () => {
+    expect(play(level12, ['forward', 'forward', 'turnLeft', 'forward', 'turnLeft'])).toEqual([
+      ['free', 4],
+      ['wall', -4],
+      ['turned', -1],
+      ['wall', -4],
+      ['turned', -1],
+    ]);
+    const back = playSequence(level12, ['forward', 'turnRight', 'turnRight', 'forward']);
+    expect(back.at(-1)).toMatchObject({
+      result: 'free',
+      state: { ...level12.start, facing: 'up' },
+    });
+  });
+
+  it('turns left and right by a quarter, in opposite ways', () => {
+    const facing = (commands: ('turnLeft' | 'turnRight')[]) =>
+      playSequence(level11, commands).map(({ state }) => state.facing);
+    expect(facing(repeat(['turnLeft'], 4))).toEqual(['right', 'up', 'left', 'down']);
+    expect(facing(repeat(['turnRight'], 4))).toEqual(['left', 'up', 'right', 'down']);
+  });
+});
+
 describe('minimum moves to win', () => {
   const win = <S, C extends string, R extends string>(level: Level<S, C, R>, sequence: C[]) =>
     movesToWin(playSequence(level, sequence).map(({ points }) => points));
@@ -266,6 +313,9 @@ describe('minimum moves to win', () => {
     const tidy = [...repeat(['flip', 'move', 'move'] as const, 5), ...repeat(['move'] as const, 8)];
     expect(win(level9, [...tidy])).toBe(23);
     expect(win(level10, [...tidy])).toBe(23);
+    expect(win(level11, repeat<'forward' | 'turnLeft'>(['forward', 'turnLeft'], 5))).toBe(9);
+    const corridor = ['forward', 'turnLeft', 'turnLeft'] as const;
+    expect(win(level12, repeat([...corridor], 4))).toBe(10);
   });
 
   // "Minimum" column of docs/rules.md.
@@ -281,6 +331,8 @@ describe('minimum moves to win', () => {
     [level8, 8, 2],
     [level9, 23, 1],
     [level10, 23, 1],
+    [level11, 9, 3],
+    [level12, 10, 4],
   ] as [Level, number, number][])('cannot be beaten, case %#', (level, minimum, most) => {
     expect(minimumMoves(level, minimum, most)).toBe(minimum);
   });
@@ -309,6 +361,8 @@ describe('presentation', () => {
       ['8', false, true, 3, 100],
       ['9', true, true, 3, 100],
       ['10', false, true, 3, 100],
+      ['11', true, false, 3, 100],
+      ['12', false, true, 3, 100],
     ]);
   });
 
@@ -328,6 +382,14 @@ describe('presentation', () => {
     expect(level5.appearance).toEqual({
       shapes: { touch: 'square', eat: 'triangle-right', flip: 'circle' },
       colors: { good: 'green', bad: 'red' },
+    });
+    expect(level11.appearance).toEqual({
+      shapes: {
+        turnLeft: 'half-circle-left',
+        forward: 'triangle-up',
+        turnRight: 'half-circle-right',
+      },
+      colors: { free: 'green', wall: 'red', turned: 'orange' },
     });
     expect(level9.appearance).toEqual({
       shapes: { touch: 'square', move: 'triangle-right', flip: 'circle' },

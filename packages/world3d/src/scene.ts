@@ -12,12 +12,24 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { type Drawing, draw, recolor } from './cartoon';
+import { APPEAR, arc, type Clip, ease, type Motion, mix } from './clip';
 import { createRobot, EYE_HEIGHT, REACH } from './robot';
-import type { Side, Stage, Step, Tile } from './stage';
+import { angleOf, createRoom, halfSizeOf, placeOf } from './room';
+import {
+  inRoom,
+  type PathStage,
+  type PathStep,
+  type RoomStage,
+  type Side,
+  type Stage,
+  type Step,
+  type Tile,
+} from './stage';
 import {
   CAROUSEL,
   createTile,
   DISTANCE,
+  GROUND,
   HOME,
   PAINT,
   type Paint,
@@ -30,9 +42,6 @@ import { tokenGeometry } from './token';
 
 export type { Paint } from './tile';
 export type View = 'outside' | 'robot';
-
-/** Part of an animation: when it starts, how long it lasts, what it does from 0 to 1. */
-type Clip = readonly [start: number, duration: number, run: (progress: number) => void];
 
 const SIDES = ['left', 'right'] as const;
 const opposite = (side: Side): Side => (side === 'left' ? 'right' : 'left');
@@ -55,21 +64,13 @@ const HALF_HEIGHT = { near: 1.9, apart: 1.9, lying: 2.2, carousel: 2.2 };
 const MARGIN = 1.35;
 /** From the robot to the far side of the carousel, both at the same distance from the center. */
 const CAROUSEL_HALF_WIDTH = 3.9;
-const GROUND = '#f3cf9a';
 /** How far the ground goes past the tiles. */
 const EDGE = 0.6;
+const ROOM_TILT = 0.85;
 const TILT_LIMITS = [0.03, 1.35] as const;
 
 const BLINK_EVERY = 4600;
 const BLINK = 120;
-/** A new tile appears during this time, just before the robot meets it. */
-const APPEAR = 200;
-
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
-/** Goes from 0 to 1, then back to 0. */
-const arc = (t: number) => Math.sin(Math.PI * t);
-const mix = MathUtils.lerp;
-
 export interface WorldScene {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
@@ -95,7 +96,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   const robot = createRobot();
   const world = new Group();
   scene.add(robot.root, world);
-  const grounds = new Map<Stage['layout'], Drawing>();
+  const grounds = new Map<PathStage['layout'], Drawing>();
   const shadow = new Mesh(
     new CircleGeometry(0.95, 32).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ color: '#5a3b2a', transparent: true, opacity: 0.28 }),
@@ -108,6 +109,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   let models: Partial<Record<Side, TileModel>> = {};
   /** The other tiles of the carousel, by place. */
   let ring: TileModel[] = [];
+  const room = createRoom();
   let shown: Stage | null = null;
 
   let animation: { clips: readonly Clip[]; end: () => void } | null = null;
@@ -119,7 +121,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   let angle = 0;
   let tilt = 0.2;
 
-  function show(stage: Stage, paint: Paint) {
+  function showPath(stage: PathStage, paint: Paint) {
     if (shown?.layout !== stage.layout) {
       models = {};
       ring = [];
@@ -142,6 +144,22 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
     });
     robot.root.position.set(robotX(stage), robotY(stage), 0);
     robot.root.rotation.y = headingOf(stage.robot.facing);
+  }
+
+  function showRoom(stage: RoomStage, paint: Paint) {
+    // Seen from higher up, so that a wall does not hide the robot.
+    if (shown?.layout !== stage.layout) tilt = ROOM_TILT;
+    world.clear();
+    world.add(room.root);
+    room.show(stage, paint);
+    const { x, z } = placeOf(stage, stage.robot);
+    robot.root.position.set(x, 0, z);
+    robot.root.rotation.y = angleOf(stage);
+  }
+
+  function show(stage: Stage, paint: Paint) {
+    if (stage.layout === 'room') showRoom(stage, paint);
+    else showPath(stage, paint);
     robot.body.rotation.set(0, 0, 0);
     robot.antenna.rotation.z = 0;
     if (token) token.visible = false;
@@ -151,7 +169,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
     changed = true;
   }
 
-  function groundOf(layout: Stage['layout']) {
+  function groundOf(layout: PathStage['layout']) {
     const width = 2 * (DISTANCE[layout] + (layout === 'lying' ? 2 : 1) * EDGE);
     const known = grounds.get(layout);
     if (known) {
@@ -191,15 +209,21 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
       mood();
       return;
     }
-    const isNew = !shown?.[step.toward];
+    const known = shown;
     show(step.before, paint);
-    const { parts, contact, x, y } = gesture(step, paint);
-    const model = step.before[step.toward] && models[step.toward];
+    const {
+      parts,
+      contact,
+      x,
+      y,
+      z = 0,
+    } = inRoom(step)
+      ? room.move(step, known as RoomStage, robot, paint)
+      : pathMotion(step, known as PathStage | null, paint);
     const flying = tokenOf(shape);
     recolor(flying, PAINT[paint(step.move)]);
     token = flying;
     const clips: Clip[] = [
-      ...(model && isNew ? [[0, APPEAR, (t) => model.setSize(ease(t))] satisfies Clip] : []),
       ...parts,
       [contact, 1, mood],
       [
@@ -207,7 +231,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
         1000,
         (t) => {
           flying.visible = true;
-          flying.position.set(x, y + 1.1 * t, 0.9);
+          flying.position.set(x, y + 1.1 * t, z + 0.9);
           flying.scale.setScalar(0.7 * Math.min(1, 0.2 + t * 6, 0.001 + (1 - t) * 5));
         },
       ],
@@ -224,8 +248,15 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
     return known;
   }
 
-  /** The movements of one gesture, and where and when the robot feels the result. */
-  function gesture(step: Step, paint: Paint) {
+  /** A new tile appears just before the robot meets it. */
+  function pathMotion(step: PathStep, known: PathStage | null, paint: Paint): Motion {
+    const model = step.before[step.toward] && models[step.toward];
+    const motion = gesture(step, paint);
+    if (!model || known?.[step.toward]) return motion;
+    return { ...motion, parts: [[0, APPEAR, (t) => model.setSize(ease(t))], ...motion.parts] };
+  }
+
+  function gesture(step: PathStep, paint: Paint): Motion {
     const { toward, before, after } = step;
     const { root, body } = robot;
     const sign = signOf(toward);
@@ -430,7 +461,7 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
 
   /** The robot jumps with joy, shakes its head or leans, depending on the points. */
   function reaction({ move: { points }, after }: Step, start: number): Clip {
-    const ground = robotY(after);
+    const ground = after.layout === 'room' ? 0 : robotY(after);
     const { root, body } = robot;
     if (points > 0) {
       return [
@@ -465,21 +496,28 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
     robot.root.visible = !inside;
     shadow.visible = !inside;
     shadow.position.x = position.x;
+    shadow.position.z = position.z;
     shadow.scale.setScalar(1 / (1 + position.y));
     camera.fov = inside ? ROBOT_FOV : OUTSIDE_FOV;
     camera.updateProjectionMatrix();
     if (inside) {
       // From its eyes, straight along the path and a little down.
-      const direction = rotation.y * (Math.PI / 2 / HEADING);
+      // In a room, it looks further down, at the cell in front of it.
+      const [straight, far, high] =
+        (shown as Stage).layout === 'room' ? [1, 1.9, -0.1] : [Math.PI / 2 / HEADING, 3, 0.35];
+      const direction = rotation.y * straight;
       const [forward, aside] = [Math.sin(direction), Math.cos(direction)];
-      camera.position.set(position.x + 0.5 * forward, position.y + EYE_HEIGHT, 0.5 * aside);
-      camera.lookAt(position.x + 3 * forward, position.y + 0.35, 3 * aside);
+      camera.position.set(
+        position.x + 0.5 * forward,
+        position.y + EYE_HEIGHT,
+        position.z + 0.5 * aside,
+      );
+      camera.lookAt(position.x + far * forward, position.y + high, position.z + far * aside);
       return;
     }
     const slope = Math.tan(MathUtils.degToRad(OUTSIDE_FOV / 2));
-    const { layout } = shown as Stage;
-    const halfWidth = (layout === 'carousel' ? CAROUSEL_HALF_WIDTH : DISTANCE[layout]) + MARGIN;
-    const distance = 1 + Math.max(HALF_HEIGHT[layout], halfWidth / camera.aspect) / slope;
+    const { halfWidth, halfHeight } = frameOf(shown as Stage);
+    const distance = 1 + Math.max(halfHeight, halfWidth / camera.aspect) / slope;
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - tilt, angle).add(TARGET);
     camera.lookAt(TARGET);
   }
@@ -532,9 +570,21 @@ export function createScene({ calm }: { calm: boolean }): WorldScene {
   };
 }
 
+/** What must fit in the picture, from its center. */
+function frameOf(stage: Stage) {
+  if (stage.layout === 'room') {
+    const { width, height } = halfSizeOf(stage);
+    // Any side of the room can come to the front when the camera turns.
+    return { halfWidth: Math.max(width, height) + 0.6, halfHeight: Math.max(width, height) };
+  }
+  const { layout } = stage;
+  const halfWidth = layout === 'carousel' ? CAROUSEL_HALF_WIDTH : DISTANCE[layout];
+  return { halfWidth: halfWidth + MARGIN, halfHeight: HALF_HEIGHT[layout] };
+}
+
 const headingOf = (facing: Side) => signOf(facing) * HEADING;
 
-const robotX = ({ layout, robot: { place } }: Stage) =>
+const robotX = ({ layout, robot: { place } }: PathStage) =>
   place === 'center'
     ? HOME[layout]
     : signOf(place) * (layout === 'apart' ? NEXT_TO_TILE : DISTANCE[layout]);
@@ -543,5 +593,5 @@ const robotX = ({ layout, robot: { place } }: Stage) =>
 const ringAngle = (place: number) => -(place + 1) * CAROUSEL.step;
 
 /** The robot stands on the tile it lowered, once that tile can be seen. */
-const robotY = ({ layout, robot: { place }, ...tiles }: Stage) =>
+const robotY = ({ layout, robot: { place }, ...tiles }: PathStage) =>
   layout === 'lying' && place !== 'center' && tiles[place] ? ON_TILE : 0;
