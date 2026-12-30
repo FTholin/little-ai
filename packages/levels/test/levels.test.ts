@@ -229,6 +229,15 @@ describe('levels 9 and 10', () => {
     ]);
   });
 
+  it('level 9 turns a good tile back to its bad side', () => {
+    expect(play(level9, ['flip', 'touch', 'flip', 'touch'])).toEqual([
+      ['unseen', 0],
+      ['good', 0],
+      ['unseen', 0],
+      ['bad', 0],
+    ]);
+  });
+
   it('level 9 brings the ten tiles back as they were left', () => {
     const sides = (commands: ('touch' | 'move' | 'flip')[]) =>
       play(level9, [...commands, ...repeat(['move' as const], 10)])

@@ -1,5 +1,5 @@
 import { movesToWin, playMove, playSequence, resumeGame, startGame } from '@game/engine';
-import { LEVELS } from '@game/levels';
+import { LEVELS, level0 } from '@game/levels';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
@@ -27,3 +27,16 @@ describe.each(LEVELS.map((level) => [level.id, level] as const))(
     });
   },
 );
+
+describe('the first win', () => {
+  it('is noticed at the winning move, and kept when the score goes down', () => {
+    const commands = [...Array(10).fill('forward'), ...Array(5).fill('backward')];
+    let game = startGame(level0, 7);
+    const wins = commands.map((command) => {
+      game = playMove(game, command);
+      return game.wonIn;
+    });
+    expect(wins).toEqual([...Array(9).fill(null), ...Array(6).fill(10)]);
+    expect(resumeGame(level0, 7, commands).wonIn).toBe(10);
+  });
+});
