@@ -212,6 +212,8 @@ export const texts = {
       bump: 'Il avance et se cogne au mur. Il reste sur place.',
       turnLeft: 'Il fait un quart de tour vers sa gauche. Ça le fatigue.',
       turnRight: 'Il fait un quart de tour vers sa droite. Ça le fatigue.',
+      feelFree: 'Il touche devant lui, sans bouger. La case est libre.',
+      feelWall: 'Il touche devant lui, sans bouger. Il sent un mur.',
     } satisfies Record<StepEvent, string>,
     /** What the whole level was about, once every command has been tried. */
     worlds: {
@@ -241,6 +243,10 @@ export const texts = {
         `Une pièce de quatre cases, fermée par des murs : ${name('forward')} le fait avancer, ${name('turnLeft')} et ${name('turnRight')} le font tourner sur place. Une case, un quart de tour : il fait le tour de la pièce sans se cogner.`,
       '12': (name) =>
         `Un couloir de deux cases : ${name('forward')} le fait avancer, ${name('turnLeft')} et ${name('turnRight')} le font tourner sur place. Au bout, il lui faut deux quarts de tour pour repartir.`,
+      '13': (name) =>
+        `Un anneau de huit cases autour d’un mur : ${name('touchFront')} touche devant lui, ${name('forward')} le fait avancer, ${name('turnLeft')} et ${name('turnRight')} le font tourner. Deux cases tout droit, puis un quart de tour du bon côté.`,
+      '14': (name) =>
+        `Le même anneau qu’au niveau 13 : ${name('touchFront')} touche devant lui, ${name('forward')} le fait avancer, ${name('turnLeft')} et ${name('turnRight')} le font tourner. Toucher ne coûte rien, se cogner coûte cher.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
   },
   /** Three hints per level, from vague to precise. None of them gives the solution. */
@@ -312,6 +318,16 @@ export const texts = {
         'Deux commandes ne lui plaisent jamais. Elles servent pourtant à préparer la suite.',
         `Quand ${name('forward')} lui fait mal, joue ${name('turnLeft')}, puis réessaie. Que se passe-t-il si tu insistes ?`,
         'Imagine qu’il tourne sur lui-même au bout d’un couloir. Comment peut-il repartir d’où il vient ?',
+      ],
+      '13': (name) => [
+        'Une commande ne coûte jamais rien, mais sa couleur peut changer. Que te dit-elle ?',
+        `Joue ${name('touchFront')}, puis ${name('forward')}, et recommence. Compare les deux couleurs.`,
+        `Tourner fatigue beaucoup. Combien de fois peux-tu jouer ${name('forward')} avant d’y être obligé ?`,
+      ],
+      '14': (name) => [
+        'Une commande ne lui fait ni plaisir ni mal, mais il ne dit pas toujours le même mot. Donne une couleur à chacun.',
+        `Joue ${name('touchFront')}, retiens son mot, puis essaie ${name('forward')}. Recommence plusieurs fois.`,
+        `Quand un mur l’arrête, essaie ${name('turnLeft')}, puis vérifie avec ${name('touchFront')}. Et si c’était l’autre côté ?`,
       ],
     } as Readonly<Record<string, (name: NameOf) => readonly string[]>>,
   },
@@ -392,6 +408,18 @@ export const texts = {
         forward: 'il avance d’une case. S’il y a un mur, il se cogne et reste sur place.',
         turnRight: 'il fait un quart de tour vers sa droite, sans changer de case.',
       },
+      '13': {
+        turnLeft: 'il fait un quart de tour vers sa gauche, sans changer de case.',
+        forward: 'il avance d’une case. S’il y a un mur, il se cogne très fort et reste sur place.',
+        turnRight: 'il fait un quart de tour vers sa droite, sans changer de case.',
+        touchFront: 'il touche devant lui, sans bouger, pour savoir si la case est libre.',
+      },
+      '14': {
+        turnLeft: 'il fait un quart de tour vers sa gauche, sans changer de case.',
+        forward: 'il avance d’une case. S’il y a un mur, il se cogne très fort et reste sur place.',
+        turnRight: 'il fait un quart de tour vers sa droite, sans changer de case.',
+        touchFront: 'il touche devant lui, sans bouger, pour savoir si la case est libre.',
+      },
     } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   },
   challenge: {
@@ -439,6 +467,10 @@ export const texts = {
         `La pièce a deux cases de côté : après un pas avec ${name('forward')}, il est toujours face à un mur.`,
       '12': (name) =>
         `Le couloir n’a que deux cases : après un pas avec ${name('forward')}, il est au bout, et il doit faire demi-tour.`,
+      '13': (name) =>
+        `Avec ${name('touchFront')}, il sent ce qui est devant lui. Avec ${name('forward')}, il y va. Chaque côté de la pièce fait trois cases.`,
+      '14': (name) =>
+        `Avec ${name('touchFront')}, il sent ce qui est devant lui. Avec ${name('forward')}, il y va. Chaque côté de la pièce fait trois cases.`,
     } as Readonly<Record<string, (name: NameOf) => string>>,
     whyPlan: {
       '1': (name, best) =>

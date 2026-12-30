@@ -11,6 +11,7 @@ import {
   level9,
   level11,
   level12,
+  level13,
 } from '@game/levels';
 import {
   hasWorld,
@@ -149,7 +150,7 @@ describe('the carousel of levels 9 and 10', () => {
   });
 });
 
-describe('the rooms of levels 11 and 12', () => {
+describe('the rooms from level 11', () => {
   const room = (level: Level, commands: string[]) =>
     show(level, commands).at(-1)?.after as RoomStage;
   const cells = ({ known }: RoomStage) => known.map(({ x, y, wall }) => [x, y, wall]);
@@ -167,6 +168,21 @@ describe('the rooms of levels 11 and 12', () => {
       [1, 1, false],
       [0, 1, true],
       [1, 2, false],
+    ]);
+  });
+
+  it('shows what the robot touches, without moving it', () => {
+    expect(events(level13, ['touchFront', 'turnLeft', 'touchFront'])).toEqual([
+      'feelFree',
+      'turnLeft',
+      'feelWall',
+    ]);
+    const { robot, known } = room(level13, ['touchFront', 'turnLeft', 'touchFront']);
+    expect(robot).toEqual({ x: 1, y: 2, facing: 'right' });
+    expect(known.map(({ x, y, wall }) => [x, y, wall])).toEqual([
+      [1, 2, false],
+      [1, 3, false],
+      [2, 2, true],
     ]);
   });
 

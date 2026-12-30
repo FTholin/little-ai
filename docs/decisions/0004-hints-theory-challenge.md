@@ -17,8 +17,8 @@ Theories, opened hints and best challenge results are new. A version 1 save or e
 
 ## Limits
 
-The engine lists all the states of a level. This is instant for levels 0 to 8. The carousel of levels 9 and 10 has 1,024 states, because its tiles are listed from the one in front of the robot rather than from a fixed one. What is computed for a level is kept. The rooms of levels 11 and 12 have 16 and 8 states.
+The engine lists all the states of a level. This is instant for levels 0 to 8. The carousel of levels 9 and 10 has 1,024 states, because its tiles are listed from the one in front of the robot rather than from a fixed one. What is computed for a level is kept. The rooms of levels 11 and 12 have 16 and 8 states, the ring of levels 13 and 14 has 32.
 
 In the square room of level 11, one or two beads only ever announce a wall. A question can then show three beads.
 
-The beads never tell enough about the carousel to know the best way to start. Its third question is another prediction.
+The beads never tell enough about the carousel, or about the ring of levels 13 and 14, to know the best way to start. Their third question is another prediction.

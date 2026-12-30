@@ -10,6 +10,8 @@ const CELL = 2.2;
 const WALL = 0.8;
 /** How far the robot goes towards a wall before it hits it. */
 const NEAR_WALL = 0.3;
+/** The same, when it only touches what is there. */
+const WITHIN_REACH = 0.2;
 
 /** The top of a map is the back of the scene, so a robot facing the bottom looks at the player. */
 const ANGLES: Readonly<Record<Heading, number>> = {
@@ -100,6 +102,19 @@ export function createRoom(): RoomModel {
       if (gesture === 'advance') {
         const parts: Clip[] = [...appear, [APPEAR, 420, walk(0, 1)], [560, 1, color]];
         return { parts, contact: 560, ...to, y: 1.8 };
+      }
+      if (gesture === 'feel') {
+        const lean = (a: number, b: number) => (t: number) => {
+          walk(a * WITHIN_REACH, b * WITHIN_REACH)(t);
+          robot.body.rotation.x = 0.35 * mix(a, b, ease(t));
+        };
+        const parts: Clip[] = [
+          ...appear,
+          [APPEAR, 260, lean(0, 1)],
+          [460, 1, color],
+          [640, 280, lean(1, 0)],
+        ];
+        return { parts, contact: 460, ...to, y: 1.4 };
       }
       const parts: Clip[] = [
         ...appear,

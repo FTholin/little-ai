@@ -70,8 +70,8 @@ describe('challenge', () => {
   it.each(PLAYABLE)(
     'draws two different predictions, then a last question, in level $id',
     (level) => {
-      // The beads never tell the best way to start on the carousel of levels 9 and 10.
-      const lastKind = ['9', '10'].includes(level.id) ? 'prediction' : 'plan';
+      // The beads never tell the best way to start on the carousel or in the ring.
+      const lastKind = ['9', '10', '13', '14'].includes(level.id) ? 'prediction' : 'plan';
       for (let seed = 0; seed < 2000; seed++) {
         const questions = drawChallenge(level, seed);
         expect(questions.map(({ kind }) => kind)).toEqual(['prediction', 'prediction', lastKind]);

@@ -252,6 +252,38 @@ test('levels 11 and 12 are won by going around without hitting a wall', async ({
     if (end < 3) await playTimes(page, /trapèze gauche/, 2);
   }
   await expect(page.getByText('Niveau 12 réussi en 10 coups.')).toBeVisible();
+});
+
+test('levels 13 and 14 are won by touching before moving', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('little-ai')) return;
+    const regular = { 0: 10, 1: 10, 2: 10, 3: 10, 4: 10, 5: 6, 6: 6, 7: 8, 8: 8 };
+    const won = { ...regular, 9: 23, 10: 23, 11: 9, 12: 10 };
+    const shapes = {
+      turnLeft: 'half-circle-left',
+      forward: 'triangle-up',
+      turnRight: 'half-circle-right',
+      touchFront: 'square',
+    };
+    const save = { version: 1, won, looks: { 14: { shapes, colors: {} } }, game: null };
+    localStorage.setItem('little-ai', JSON.stringify({ ...save, sound: false }));
+  });
+  await page.goto('/#level-13');
+  for (const id of ['13', '14']) {
+    await expect(page.getByRole('heading', { name: `Niveau ${id}` })).toBeVisible();
+    await command(page, /carré/).click();
+    const free = await page.locator('.cry').textContent();
+    await command(page, /triangle/).click();
+    await command(page, /demi-rond gauche/).click();
+    await playTimes(page, /triangle/, 2);
+    // A corner: the robot says something else when it touches a wall.
+    await command(page, /carré/).click();
+    await expect(page.locator('.cry')).not.toHaveText(free ?? '');
+    await command(page, /demi-rond gauche/).click();
+    await playTimes(page, /triangle/, 2);
+    await expect(page.getByText(`Niveau ${id} réussi en 9 coups.`)).toBeVisible();
+    if (id === '13') await page.getByRole('link', { name: 'Niveau suivant' }).click();
+  }
   await expect(page.getByText('Tu as terminé tous les niveaux')).toBeVisible();
 });
 
@@ -288,6 +320,21 @@ for (const [width, height] of [
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+  });
+
+  test(`four commands fit in ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      const won = { 12: 10 };
+      localStorage.setItem('little-ai', JSON.stringify({ version: 1, won, looks: {}, game: null }));
+    });
+    await page.goto('/#level-13');
+    for (const position of [1, 2, 3, 4]) {
+      const button = command(page, new RegExp(`Commande ${position}`));
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const box = await button.boundingBox();
+      expect(box?.width).toBeGreaterThan(44);
+    }
   });
 
   test(`the win card can be used in ${width} by ${height}`, async ({ page }) => {
