@@ -7,7 +7,7 @@ const link = (page: Page, name: string) => page.getByRole('link', { name, exact:
 const command = (page: Page, name: RegExp) => page.getByRole('button', { name });
 
 /** A browser where levels 0 to 12 have already been won. */
-async function open(page: Page, id: string) {
+async function open(page: Page, id: string, screen = 'replay') {
   await page.addInitScript(() => {
     if (localStorage.getItem('little-ai')) return;
     const won = {
@@ -30,7 +30,7 @@ async function open(page: Page, id: string) {
       JSON.stringify({ version: 1, won, looks: {}, game: null, sound: false }),
     );
   });
-  await page.goto(`/#replay-${id}`);
+  await page.goto(`/#${screen}-${id}`);
   await expect(page.getByRole('heading', { name: `Niveau ${id}` })).toBeVisible();
 }
 
@@ -179,9 +179,13 @@ test('moves played while the 3D is loading are kept, and the 3D then follows', a
     await route.continue();
   });
   // In a room, the first move can show a cell that the 3D has never drawn.
-  await open(page, '11');
-  for (const key of ['Digit1', 'Digit3', 'Digit2']) await page.keyboard.press(key);
+  // Some browsers wait for the 3D before they call a page loaded: the light turns on afterwards.
+  await open(page, '11', 'level');
+  await page.evaluate(() => {
+    window.location.hash = '#replay-11';
+  });
   await expect(told(page)).toBeVisible();
+  for (const key of ['Digit1', 'Digit3', 'Digit2']) await page.keyboard.press(key);
   const text = (await told(page).textContent()) ?? '';
   load();
   // Without 3D on the machine, the drawing takes over.
