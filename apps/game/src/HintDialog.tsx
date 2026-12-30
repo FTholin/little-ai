@@ -1,9 +1,7 @@
 import type { Level } from '@game/engine';
 import { Dialog } from './Dialog';
 import { HINT_COUNT, type OpenedHints } from './save';
-import { texts } from './texts';
-
-const { help } = texts;
+import { useTexts } from './texts';
 
 interface Props {
   level: Level;
@@ -15,6 +13,7 @@ interface Props {
 
 /** The hints opened so far, from vague to precise. */
 export function HintDialog({ level, hints: { opened, wait }, nameOf, onNext, onClose }: Props) {
+  const { help } = useTexts();
   const all = help.levels[level.id]?.(nameOf) ?? [];
   const more = opened < HINT_COUNT;
   return (

@@ -1,7 +1,8 @@
 import { addressOf } from './route';
-import { texts } from './texts';
+import { useTexts } from './texts';
 
 export function AboutScreen({ kept }: { kept: boolean }) {
+  const texts = useTexts();
   const { about } = texts;
   return (
     <main className="page reading">

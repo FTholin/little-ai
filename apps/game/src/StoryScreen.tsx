@@ -2,7 +2,7 @@ import { CommandPicture } from './Pictures';
 import { Robot } from './Robot';
 import { addressOf, STORY_SCENES } from './route';
 import type { Save } from './save';
-import { texts } from './texts';
+import { useTexts } from './texts';
 
 const PICTURES = [
   <Robot key="birth" mood="neutral" />,
@@ -14,6 +14,7 @@ const PICTURES = [
 ];
 
 export function StoryScreen({ scene, save }: { scene: number; save: Save }) {
+  const texts = useTexts();
   const { title, text } = texts.story.scenes[scene - 1] as (typeof texts.story.scenes)[number];
   // Someone who comes back to the story goes on with their game instead of losing it.
   const level = save.game?.level;

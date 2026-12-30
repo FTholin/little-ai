@@ -32,6 +32,7 @@ describe('save', () => {
       sound: false,
       volume: 3,
       calm: true,
+      language: 'en' as const,
       theories: { '0': { forward: '<b>Il avance</b>' }, '1': {} },
       hints: { '1': { opened: 2, wait: 1 } },
       challenges: { '1': 3 },
@@ -104,6 +105,7 @@ describe('save', () => {
       challenges: { '1': 4, '2': '3', '3': 0 },
       volume: 0,
       calm: 'yes',
+      language: 'de',
     });
     expect(save).toEqual({
       won: { '0': 10, '99': 8 },
@@ -112,6 +114,7 @@ describe('save', () => {
       sound: true,
       volume: 7,
       calm: null,
+      language: null,
       theories: { '1': {} },
       hints: { '1': { opened: 1, wait: 0 } },
       challenges: { '3': 0 },
@@ -123,7 +126,7 @@ describe('save', () => {
     const valid = JSON.parse(writeSave(save));
     expect(importSave(JSON.stringify(valid, null, 2))).toEqual(save);
     const hostile = [
-      { ...valid, version: 4 },
+      { ...valid, version: 5 },
       { ...valid, theories: { '0': { forward: 'x'.repeat(91) } } },
       { ...valid, hints: { '1': { opened: 1, wait: 0, extra: 1 } } },
       { ...valid, challenges: { '1': 4 } },
@@ -139,6 +142,7 @@ describe('save', () => {
       { ...valid, volume: 11 },
       { ...valid, volume: 2.5 },
       { ...valid, calm: 1 },
+      { ...valid, language: 'de' },
       { version: 1 },
       [],
       null,
@@ -156,7 +160,7 @@ describe('save', () => {
     expect(save).toEqual(readSave(old));
     expect(save).toMatchObject({ won: { '0': 10 }, sound: false, theories: {}, hints: {} });
     expect(save?.game?.commands).toEqual(['goLeft', 'turnAround']);
-    expect(JSON.parse(writeSave(save ?? EMPTY_SAVE)).version).toBe(3);
+    expect(JSON.parse(writeSave(save ?? EMPTY_SAVE)).version).toBe(4);
   });
 
   it('reads and imports a real save of version 2', () => {
@@ -168,8 +172,16 @@ describe('save', () => {
     expect(save?.theories).toEqual({ '0': { forward: 'Il avance' } });
   });
 
+  it('reads and imports a real save of version 3', () => {
+    const old =
+      '{"version":3,"won":{"0":10},"looks":{},"game":null,"sound":true,"volume":4,"calm":true,"theories":{},"hints":{},"challenges":{}}';
+    const save = importSave(old);
+    expect(save).toEqual(readSave(old));
+    expect(save).toMatchObject({ won: { '0': 10 }, volume: 4, calm: true, language: null });
+  });
+
   it('keeps the settings when the progress is erased', () => {
-    const settings = { sound: false, volume: 2, calm: true };
+    const settings = { sound: false, volume: 2, calm: true, language: 'en' as const };
     const save = { ...withGame(EMPTY_SAVE, 7, play(forward(10))), ...settings };
     expect(withoutProgress(save)).toEqual({ ...EMPTY_SAVE, ...settings });
   });
@@ -202,13 +214,13 @@ describe('save', () => {
   });
 
   it('refuses a save from a newer version, so that it is not overwritten', () => {
-    expect(read({ version: 4 })).toBeNull();
+    expect(read({ version: 5 })).toBeNull();
   });
 
   it('never fails, whatever the browser gives back', () => {
     const part = fc.jsonValue();
     const shaped = fc.record({
-      version: fc.constantFrom(1, 2, 3),
+      version: fc.constantFrom(1, 2, 3, 4),
       won: part,
       looks: part,
       game: part,
@@ -217,6 +229,7 @@ describe('save', () => {
       challenges: part,
       volume: part,
       calm: part,
+      language: part,
     });
     fc.assert(
       fc.property(

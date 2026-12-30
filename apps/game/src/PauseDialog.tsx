@@ -1,9 +1,7 @@
 import { Dialog } from './Dialog';
 import { Entry } from './Entry';
 import { addressOf } from './route';
-import { texts } from './texts';
-
-const { pause } = texts;
+import { useTexts } from './texts';
 
 interface Props {
   onRestart: () => void;
@@ -12,6 +10,8 @@ interface Props {
 }
 
 export function PauseDialog({ onRestart, onSettings, onClose }: Props) {
+  const texts = useTexts();
+  const { pause } = texts;
   return (
     <Dialog title={pause.title} onClose={onClose}>
       <nav className="beads" aria-label={texts.menu}>

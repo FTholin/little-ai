@@ -3,9 +3,7 @@ import { Dialog } from './Dialog';
 import type { Look } from './look';
 import { BeadPicture } from './Pictures';
 import { THEORY_LENGTH, type Theory } from './save';
-import { capitalized, texts } from './texts';
-
-const { theory: words } = texts;
+import { capitalized, useTexts } from './texts';
 
 interface Props {
   /** The commands in the order of the screen. */
@@ -18,6 +16,8 @@ interface Props {
 
 /** Before the light turns on: the player says what each command does, or skips. */
 export function TheoryDialog(props: Props & { onClose: () => void }) {
+  const texts = useTexts();
+  const { theory: words } = texts;
   return (
     <Dialog title={words.title} onClose={props.onClose}>
       <p>{words.help}</p>
@@ -34,6 +34,8 @@ export function TheoryDialog(props: Props & { onClose: () => void }) {
 /** With the light on: what the player thought, next to what really happens. */
 export function CompareDialog(props: Props & { level: string; onClose: () => void }) {
   const { level, commands, look, theory, nameOf, onSave, onClose } = props;
+  const texts = useTexts();
+  const { theory: words } = texts;
   const [editing, setEditing] = useState(false);
   const real = words.real[level] ?? {};
   return (
@@ -80,6 +82,7 @@ export function CompareDialog(props: Props & { level: string; onClose: () => voi
 
 function TheoryForm(props: Props & { save: string; cancel: string; onCancel: () => void }) {
   const { commands, look, theory, nameOf, onSave, save, cancel, onCancel } = props;
+  const { theory: words } = useTexts();
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const written = new FormData(event.currentTarget);

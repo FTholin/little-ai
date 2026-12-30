@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: 'apps/game/e2e',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  use: { baseURL: `http://localhost:${port}`, locale: 'fr-FR', trace: 'retain-on-failure' },
   webServer: {
     command: 'node tools/serve.mjs',
     port,

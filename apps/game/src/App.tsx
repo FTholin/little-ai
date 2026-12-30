@@ -4,6 +4,7 @@ import { AboutScreen } from './AboutScreen';
 import { ChallengeScreen } from './ChallengeScreen';
 import { HomeScreen } from './HomeScreen';
 import { LevelsScreen } from './LevelsScreen';
+import { useLanguage } from './language';
 import { useCalm } from './motion';
 import { Patterns } from './Pictures';
 import { PlayScreen } from './PlayScreen';
@@ -12,24 +13,26 @@ import { SettingsDialog } from './SettingsDialog';
 import { StoryScreen } from './StoryScreen';
 import { isOpen, levelOf } from './save';
 import { useSave } from './storage';
+import { TEXTS, TextsContext } from './texts';
 
 export function App() {
   const hash = useHash();
   const stored = useSave();
   const shown = useRef(hash);
   const calm = useCalm(stored.save.calm);
+  const language = useLanguage(stored.save.language);
   const [settings, setSettings] = useState(false);
 
-  // A new screen is announced by its title, as a new page would be.
+  // A new screen is announced by its title, as a new page would be. The title follows the language.
   useEffect(() => {
     const title = document.querySelector('h1');
     document.title = [...new Set([title?.textContent, 'Little AI'])].join(' · ');
     if (shown.current !== hash) title?.focus();
     shown.current = hash;
-  }, [hash]);
+  }, [hash, language]);
 
   return (
-    <>
+    <TextsContext value={TEXTS[language]}>
       <Patterns />
       {screenFor(hash, { ...stored, calm, onSettings: () => setSettings(true) })}
       {/* Above the screens, so that the game in progress stays as it is behind the window. */}
@@ -37,6 +40,7 @@ export function App() {
         <SettingsDialog
           {...stored}
           calm={calm}
+          language={language}
           onReplaced={() => {
             // The level on screen belongs to the progress that has just been replaced.
             if (parseRoute(hash).screen !== 'home') window.location.hash = addressOf.home;
@@ -44,7 +48,7 @@ export function App() {
           onClose={() => setSettings(false)}
         />
       )}
-    </>
+    </TextsContext>
   );
 }
 

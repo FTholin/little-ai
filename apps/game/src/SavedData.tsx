@@ -1,15 +1,14 @@
 import { type ChangeEvent, useRef, useState } from 'react';
 import { importSave, type Save, withoutProgress, writeSave } from './save';
 import { replaceSave } from './storage';
-import { texts } from './texts';
-
-const { data } = texts;
+import { useTexts } from './texts';
 
 /** Exports, imports or erases everything the browser keeps. */
 export function SavedData({ save, onReplaced }: { save: Save; onReplaced: () => void }) {
+  const { data } = useTexts();
   const file = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<'imported' | 'refused' | 'erased' | null>(null);
 
   function replace(other: Save) {
     replaceSave(other);
@@ -23,7 +22,7 @@ export function SavedData({ save, onReplaced }: { save: Save; onReplaced: () => 
     if (text === undefined) return;
     const imported = importSave(text);
     if (imported) replace(imported);
-    setMessage(imported ? data.imported : data.refused);
+    setMessage(imported ? 'imported' : 'refused');
   }
 
   return (
@@ -47,7 +46,7 @@ export function SavedData({ save, onReplaced }: { save: Save; onReplaced: () => 
         hidden
         onChange={onFile}
       />
-      <p role="status">{message}</p>
+      <p role="status">{message && data[message]}</p>
       <dialog className="look" ref={dialog} aria-labelledby="erase-title">
         <h2 id="erase-title">{data.eraseTitle}</h2>
         <p>{data.eraseText}</p>
@@ -57,7 +56,7 @@ export function SavedData({ save, onReplaced }: { save: Save; onReplaced: () => 
             className="main"
             onClick={() => {
               replace(withoutProgress(save));
-              setMessage(data.erased);
+              setMessage('erased');
               dialog.current?.close();
             }}
           >

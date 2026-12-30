@@ -29,7 +29,7 @@ import { newSeed } from './seed';
 import { updateSave } from './storage';
 import { TheoryDialog } from './TheoryDialog';
 import { Thread } from './Thread';
-import { signed, texts } from './texts';
+import { signed, useTexts } from './texts';
 
 const GAUGE_LIMIT = 30;
 
@@ -56,6 +56,7 @@ interface Props {
 }
 
 export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: Props) {
+  const texts = useTexts();
   const [{ seed, game }, setOpened] = useState(() => openGame(level, save.game));
   const { moves, wonIn } = game;
   const [suggested, setSuggested] = useState<number | null>(null);
@@ -72,7 +73,7 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
   const look = looks[level.id] ?? startingLook(level);
   const last = moves.at(-1);
   const mood = moodOf(last?.points ?? 0);
-  const reaction = last ? reactionOf(level, last) : '';
+  const reaction = last ? reactionOf(texts, level, last) : '';
   const points = moves.map((move) => move.points);
   const total = score(points);
   const { gained, lost } = gauge(points);
@@ -192,7 +193,7 @@ export function PlayScreen({ level, lit: asked, save, kept, calm, onSettings }: 
         <div className="stage">
           <div className="title">
             <h1 tabIndex={-1}>{texts.level(level.id)}</h1>
-            {hint && !lit && <p>{hint}</p>}
+            {hint && !lit && <p>{texts.hints[hint]}</p>}
             {!kept && <p className="notice">{texts.notKept}</p>}
           </div>
 
@@ -365,6 +366,7 @@ interface CommandProps {
 }
 
 function CommandButton({ position, shape, onPlay, onEdit }: CommandProps) {
+  const texts = useTexts();
   const press = usePress(onPlay, onEdit);
   return (
     <button type="button" aria-label={texts.command(position, texts.shape(shape))} {...press}>

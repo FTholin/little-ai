@@ -8,7 +8,7 @@ import { addressOf } from './route';
 import { StagePicture } from './StagePicture';
 import type { Theory } from './save';
 import { CompareDialog } from './TheoryDialog';
-import { texts } from './texts';
+import { useTexts } from './texts';
 
 type Move = Game['moves'][number];
 
@@ -27,6 +27,7 @@ interface Props {
 
 /** The world with the light on. It only shows the moves played since it was opened. */
 export function Replay({ game, look, next, calm, theory, onTheory }: Props) {
+  const texts = useTexts();
   const { level, moves } = game;
   const [opened] = useState(moves.length);
   const steps = useMemo(() => {

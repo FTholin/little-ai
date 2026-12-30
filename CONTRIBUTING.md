@@ -5,7 +5,7 @@
 3. Run `pnpm check`. It is what the CI runs, except Firefox, WebKit and the scans. If headers or pages change, also run `tools/zap.sh` after `pnpm build` (requires Docker).
 4. Open a pull request. It must pass the "CI" and "Security" checks and be reviewed by a person.
 
-Code, comments, documentation, commits and pull requests are in English. The game itself is in French first.
+Code, comments, documentation, commits and pull requests are in English. The game itself is written in French first, then translated: every text goes in `apps/game/src/texts`, in each language.
 
 Commit messages and pull requests describe the change only: no tool-generated footers, trailers or session links.
 

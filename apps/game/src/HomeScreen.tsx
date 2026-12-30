@@ -2,7 +2,7 @@ import { Entry } from './Entry';
 import { Robot } from './Robot';
 import { addressOf } from './route';
 import type { Save } from './save';
-import { texts } from './texts';
+import { useTexts } from './texts';
 
 interface Props {
   save: Save;
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export function HomeScreen({ save, kept, onSettings }: Props) {
+  const texts = useTexts();
   const { game } = save;
   return (
     <main className="scene">

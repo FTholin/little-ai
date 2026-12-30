@@ -2,15 +2,16 @@ import { useId } from 'react';
 import { SAMPLE_CRY } from './cries';
 import { playCry } from './cry';
 import { Dialog } from './Dialog';
+import { isLanguage, LANGUAGES, type Language, NAMES } from './language';
 import { SavedData } from './SavedData';
 import { MAX_VOLUME, type Save } from './save';
 import { updateSave } from './storage';
-import { texts } from './texts';
-
-const { settings } = texts;
+import { useTexts } from './texts';
 
 interface Props {
   save: Save;
+  /** The one on screen, whether the player or the browser asked for it. */
+  language: Language;
   kept: boolean;
   /** Fewer animations, whether the player or the system asked for it. */
   calm: boolean;
@@ -20,25 +21,41 @@ interface Props {
 }
 
 /** Every change applies right away. */
-export function SettingsDialog({ save, kept, calm, onReplaced, onClose }: Props) {
+export function SettingsDialog({ save, language, kept, calm, onReplaced, onClose }: Props) {
+  const texts = useTexts();
+  const { settings } = texts;
   const { sound, volume } = save;
   const slider = useId();
+  const percent = settings.volumeValue((volume / MAX_VOLUME) * 100);
   const change = (changed: Partial<Save>) => updateSave((saved) => ({ ...saved, ...changed }));
   return (
     <Dialog title={settings.title} onClose={onClose}>
+      <label className="setting">
+        {settings.language}
+        <select
+          value={language}
+          onChange={({ target }) => isLanguage(target.value) && change({ language: target.value })}
+        >
+          {LANGUAGES.map((code) => (
+            <option key={code} value={code} lang={code}>
+              {NAMES[code]}
+            </option>
+          ))}
+        </select>
+      </label>
       <Switch checked={sound} onChange={(on) => change({ sound: on })}>
         {settings.sound}
       </Switch>
       <div className="setting">
         <label htmlFor={slider}>{settings.volume}</label>
-        <span aria-hidden="true">{percent(volume)}</span>
+        <span aria-hidden="true">{percent}</span>
         <input
           id={slider}
           type="range"
           min={1}
           max={MAX_VOLUME}
           value={volume}
-          aria-valuetext={percent(volume)}
+          aria-valuetext={percent}
           disabled={!sound}
           onChange={({ target }) => {
             const chosen = target.valueAsNumber;
@@ -60,8 +77,6 @@ export function SettingsDialog({ save, kept, calm, onReplaced, onClose }: Props)
     </Dialog>
   );
 }
-
-const percent = (volume: number) => settings.volumeValue((volume / MAX_VOLUME) * 100);
 
 interface SwitchProps {
   checked: boolean;

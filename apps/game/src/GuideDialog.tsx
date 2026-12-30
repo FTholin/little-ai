@@ -1,8 +1,6 @@
 import type { Level } from '@game/engine';
 import { Dialog } from './Dialog';
-import { texts } from './texts';
-
-const { guide } = texts;
+import { useTexts } from './texts';
 
 interface Props {
   level: Level;
@@ -13,6 +11,8 @@ interface Props {
 
 /** What to do in this level, then the gestures of the game. */
 export function GuideDialog({ level, lit, onClose }: Props) {
+  const texts = useTexts();
+  const { guide } = texts;
   return (
     <Dialog title={guide.title} reading onClose={onClose}>
       <h3>{texts.level(level.id)}</h3>

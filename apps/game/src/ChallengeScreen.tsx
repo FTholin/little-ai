@@ -12,11 +12,9 @@ import { addressOf } from './route';
 import { type Save, withChallenge } from './save';
 import { newSeed } from './seed';
 import { updateSave } from './storage';
-import { signed, texts } from './texts';
+import { signed, type Texts, useTexts } from './texts';
 
 type Move = Game['moves'][number];
-
-const { challenge } = texts;
 
 interface Props {
   level: Level;
@@ -25,6 +23,8 @@ interface Props {
 
 /** Three questions on a copy of the world. The game in progress never changes. */
 export function ChallengeScreen({ level, save }: Props) {
+  const texts = useTexts();
+  const { challenge } = texts;
   const [seed, setSeed] = useState(newSeed);
   const questions = useMemo(() => drawChallenge(level, seed), [level, seed]);
   // The commands keep the places they have in the game.
@@ -125,7 +125,7 @@ export function ChallengeScreen({ level, save }: Props) {
                 ? question.kind === 'plan'
                   ? challenge.plan
                   : challenge.predict(nameOf(question.command))
-                : explain(level, question, nameOf)}
+                : explain(texts, level, question, nameOf)}
             </p>
             {correct !== null ? (
               <button type="button" className="main" onClick={goOn}>
@@ -156,7 +156,7 @@ export function ChallengeScreen({ level, save }: Props) {
                           name={nameOf(move.command)}
                           look={look}
                         />
-                        <span>{reactionOf(level, move)}</span>
+                        <span>{reactionOf(texts, level, move)}</span>
                       </button>
                     ))}
               </div>
@@ -191,13 +191,18 @@ const revealed = (question: Question) =>
   question.kind === 'plan' ? question.best : [question.answer];
 
 /** What happens in the hidden world, then the rule behind it. */
-function explain(level: Level, question: Question, nameOf: (command: string) => string) {
+function explain(
+  { challenge, replay }: Texts,
+  level: Level,
+  question: Question,
+  nameOf: (command: string) => string,
+) {
   if (question.kind === 'plan') {
     return challenge.whyPlan[level.id]?.(nameOf, question.answer);
   }
   const { answer } = question;
   const { event } = nextStep(level, openStage(level, answer.stateBefore), answer);
-  return `${texts.replay.events[event]} ${challenge.whyPredict[level.id]?.(nameOf)}`;
+  return `${replay.events[event]} ${challenge.whyPredict[level.id]?.(nameOf)}`;
 }
 
 interface BeadProps {
@@ -208,12 +213,13 @@ interface BeadProps {
 }
 
 function Bead({ move, color, name, look }: BeadProps) {
+  const texts = useTexts();
   const shape = look.shapes[move.command];
   return (
     <span
       className="challenge-bead"
       role="img"
-      aria-label={challenge.bead(name, texts.color[color], signed(move.points))}
+      aria-label={texts.challenge.bead(name, texts.color[color], signed(move.points))}
     >
       <BeadPicture shape={shape} color={color} label={signed(move.points)} />
       {/* Commands that have no shape yet all look the same. */}

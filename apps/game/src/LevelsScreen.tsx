@@ -2,9 +2,9 @@ import type { Color } from '@game/engine';
 import { LEVELS } from '@game/levels';
 import { addressOf } from './route';
 import { isOpen, levelOf, type Save } from './save';
-import { texts } from './texts';
+import { type Texts, useTexts } from './texts';
 
-type Family = keyof typeof texts.map.families;
+type Family = keyof Texts['map']['families'];
 
 /** The 23 levels, in the six families of `docs/rules.md`. */
 const FAMILIES: readonly [Family, Color, readonly string[]][] = [
@@ -24,6 +24,7 @@ interface Props {
 }
 
 export function LevelsScreen({ save, kept, refused }: Props) {
+  const texts = useTexts();
   return (
     <main className="page">
       <a className="plain" href={addressOf.home}>
@@ -32,7 +33,7 @@ export function LevelsScreen({ save, kept, refused }: Props) {
       <h1 tabIndex={-1}>{texts.allLevels}</h1>
       {refused !== undefined && (
         <p className="notice" role="status">
-          {explain(refused)}
+          {explain(texts, refused)}
         </p>
       )}
       {!kept && <p className="notice">{texts.notKept}</p>}
@@ -59,6 +60,7 @@ export function LevelsScreen({ save, kept, refused }: Props) {
 }
 
 function LevelBead({ id, save }: { id: string; save: Save }) {
+  const texts = useTexts();
   const { won, open, current: inProgress, closed, coming } = texts.map;
   const level = levelOf(id);
   if (!level || !isOpen(level, save)) {
@@ -87,6 +89,7 @@ function LevelBead({ id, save }: { id: string; save: Save }) {
 /** The bead is too small for whole sentences: screen readers get the full version. */
 function Label(props: { id: string; spoken: string; written: string; won?: boolean }) {
   const { id, spoken, written, won = false } = props;
+  const texts = useTexts();
   return (
     <>
       <span className="spoken">{`${texts.level(id)}, ${spoken}`}</span>
@@ -107,7 +110,7 @@ function Check() {
   );
 }
 
-function explain(id: string) {
+function explain({ map }: Texts, id: string) {
   const before = LEVELS[LEVELS.findIndex((level) => level.id === id) - 1];
-  return before ? texts.map.closedLink(id, before.id) : texts.map.unknownLink;
+  return before ? map.closedLink(id, before.id) : map.unknownLink;
 }
