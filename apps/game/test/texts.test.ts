@@ -70,5 +70,5 @@ it('has no text written directly in the components', () => {
       return [...between, ...labels].map(([, text]) => `${file}: ${text?.trim()}`);
     });
   // The name of the game is the same in every language.
-  expect(found).toEqual(['HomeScreen.tsx: Little AI']);
+  expect(found).toEqual(['HomeScreen.tsx: Little AI', 'WelcomeScreen.tsx: Little AI']);
 });

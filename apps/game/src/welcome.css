@@ -1,0 +1,201 @@
+/* Presentation of the game */
+
+.welcome header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  justify-content: space-between;
+  padding-inline: max(20px, 7vw);
+  background: var(--background);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.brand .robot-picture {
+  width: 38px;
+  height: 46px;
+}
+
+.welcome .scene {
+  /* The header is above. */
+  min-height: calc(100dvh - 74px);
+}
+
+.welcome .scene h1 {
+  max-width: 11em;
+}
+
+.welcome .scene :is(h1, .text) {
+  text-wrap: balance;
+}
+
+.free {
+  margin-top: 16px;
+  color: var(--soft);
+}
+
+.how,
+.idea {
+  padding: clamp(48px, 8vw, 96px) max(20px, 7vw);
+}
+
+.welcome h2 {
+  font-size: clamp(30px, 4vw, 50px);
+  font-weight: 600;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 36px;
+}
+
+.steps h3 {
+  margin-top: 18px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.steps p {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 19px;
+}
+
+.frame {
+  container-type: inline-size;
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  border: 3px solid var(--wire);
+  border-radius: 28px;
+}
+
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trial {
+  display: grid;
+  width: 100%;
+  gap: 24px;
+}
+
+.string {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.string::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 5px;
+  margin-top: -2px;
+  background: var(--wire);
+  content: "";
+}
+
+.string svg {
+  position: relative;
+  width: 15%;
+}
+
+.shapes {
+  display: flex;
+  justify-content: center;
+  gap: 8%;
+}
+
+.shapes svg {
+  width: 24%;
+}
+
+.guesses {
+  display: grid;
+  width: 82cqw;
+  gap: 4cqw;
+  padding: 5cqw;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--dark-ink);
+}
+
+.guesses p {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  margin: 0;
+  color: inherit;
+  font-size: 5.5cqw;
+}
+
+.guesses svg {
+  width: 12cqw;
+  flex: none;
+}
+
+.guesses span {
+  flex: 1;
+  padding: 2cqw 4cqw;
+  border: 2px solid var(--wire);
+  border-radius: 14px;
+  background: #fff;
+}
+
+/* The page goes from the dark to the light, as each level does. */
+.idea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 32px 7vw;
+  align-items: center;
+  background: #9bdcf0;
+  color: #23304a;
+}
+
+.idea .robot-picture {
+  max-height: 420px;
+}
+
+.idea p {
+  max-width: 34em;
+  margin-top: 18px;
+  font-size: clamp(18px, 1.9vw, 23px);
+}
+
+.idea .main {
+  margin-top: 28px;
+  font-size: 19px;
+}
+
+.idea :focus-visible {
+  outline-color: #23304a;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 1) {
+  .steps,
+  .idea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps {
+    max-width: 440px;
+  }
+
+  .idea .robot-picture {
+    max-height: 240px;
+  }
+}

@@ -3,12 +3,14 @@ import { useSyncExternalStore } from 'react';
 export const STORY_SCENES = 3;
 
 export type Route =
-  | { readonly screen: 'home' | 'levels' | 'about' }
+  | { readonly screen: 'welcome' | 'home' | 'levels' | 'about' }
   | { readonly screen: 'story'; readonly scene: number }
   | { readonly screen: 'level' | 'replay' | 'challenge'; readonly id: string };
 
 /** Addresses live after the `#`, so they work on any host and without a connection. */
 export const addressOf = {
+  /** What a visitor sees first, at the address of the site. */
+  welcome: '#welcome',
   home: '#home',
   levels: '#levels',
   about: '#about',
@@ -19,10 +21,11 @@ export const addressOf = {
   challenge: (id: string) => `#challenge-${id}`,
 };
 
-/** Reads an address. An unknown one leads home. */
+/** Reads an address. The site opens on its presentation, and an unknown address leads home. */
 export function parseRoute(hash: string): Route {
+  if (hash === '' || hash === '#') return { screen: 'welcome' };
   const [, screen, detail = ''] = /^#([a-z]+)(?:-(.*))?$/.exec(hash) ?? [];
-  if (screen === 'levels' || screen === 'about') return { screen };
+  if (screen === 'welcome' || screen === 'levels' || screen === 'about') return { screen };
   if (screen === 'level' || screen === 'replay' || screen === 'challenge') {
     return { screen, id: detail };
   }

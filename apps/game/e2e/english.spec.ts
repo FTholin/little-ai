@@ -13,7 +13,8 @@ const spoken = (page: Page) => page.locator('html');
 test('an English browser gets the whole journey in English', async ({ page }) => {
   await page.goto('/');
   await expect(spoken(page)).toHaveAttribute('lang', 'en');
-  await link(page, 'Start').click();
+  await expect(heading(page, 'A baby robot, a hidden world, and you.')).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Play' }).first().click();
   await expect(page).toHaveTitle('Little AI has just been born. · Little AI');
   await link(page, 'Next').click();
   await link(page, 'Next').click();
@@ -70,7 +71,7 @@ test.describe('with a browser in a language the game does not speak', () => {
   test('the game is in English', async ({ page }) => {
     await page.goto('/');
     await expect(spoken(page)).toHaveAttribute('lang', 'en');
-    await expect(link(page, 'Start')).toBeVisible();
+    await expect(heading(page, 'A baby robot, a hidden world, and you.')).toBeVisible();
   });
 });
 
@@ -106,6 +107,7 @@ for (const [width, height] of [
       expect(Math.max(...overflow), place).toBe(0);
     };
     const screens = [
+      ['/#welcome', 'Little AI was waiting for you.'],
       ['/#home', 'Little AI'],
       ['/#story-1', 'Little AI has just been born.'],
       ['/#levels', 'All levels'],

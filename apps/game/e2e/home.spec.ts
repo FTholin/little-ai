@@ -15,7 +15,7 @@ async function winLevel0(page: Page) {
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('a first visit goes from the home screen to the story, then to level 0', async ({ page }) => {
+test('a first visit goes from the presentation to the story, then to level 0', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -23,9 +23,12 @@ test('a first visit goes from the home screen to the story, then to level 0', as
   });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Little AI' })).toBeVisible();
-  await expect(link(page, 'Tous les niveaux')).toBeHidden();
-  await link(page, 'Commencer').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Un bébé robot, un monde voilé, et toi.',
+  );
+  // The same button is in the header, on the first screen and at the end of the page.
+  await expect(link(page, 'Jouer')).toHaveCount(3);
+  await link(page, 'Jouer').last().click();
   await expect(page.getByRole('heading', { name: 'Little AI vient de naître.' })).toBeFocused();
   await expect(page).toHaveTitle('Little AI vient de naître. · Little AI');
   await link(page, 'Suivant').click();
@@ -41,7 +44,8 @@ test('a first visit goes from the home screen to the story, then to level 0', as
 });
 
 test('the story can be skipped, using only the keyboard', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#home');
+  await expect(link(page, 'Tous les niveaux')).toBeHidden();
   await link(page, 'Commencer').focus();
   await page.keyboard.press('Enter');
   await link(page, 'Passer').focus();
@@ -79,6 +83,34 @@ test('the game goes on at the same move after a reload and from the home screen'
   await page.goBack();
   await link(page, 'Continuer, niveau 1').click();
   await expect(beads(page)).toHaveCount(4);
+});
+
+test('the presentation recognizes a player who comes back', async ({ page }) => {
+  await winLevel0(page);
+  await link(page, 'Niveau suivant').click();
+  await expect(page.getByRole('heading', { name: 'Niveau 1' })).toBeVisible();
+  await page.keyboard.press('Digit1');
+  await expect(beads(page)).toHaveCount(1);
+
+  await page.goto('/#welcome');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Little AI t’attendait.');
+  await expect(link(page, 'Jouer')).toHaveCount(0);
+  await link(page, 'Accueil du jeu').click();
+  await expect(link(page, 'Tous les niveaux')).toBeVisible();
+  await page.goBack();
+  await link(page, 'Continuer, niveau 1').first().click();
+  await expect(beads(page)).toHaveCount(1);
+});
+
+test('the button to play stays in sight all along the presentation', async ({ page }) => {
+  await page.goto('/');
+  const picture = page.getByRole('img', { name: 'Le robot en 3D dans une pièce' });
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole('heading', { name: 'Un bébé ne reçoit pas' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Jouer' })).toBeInViewport();
 });
 
 test('the map shows what is won, open, closed or coming', async ({ page }) => {
@@ -154,10 +186,12 @@ for (const [width, height] of [
       expect(await overflow(page), address).toBe(0);
     };
     await check('/');
+    await check('/#home');
     for (const scene of [1, 2, 3]) await check(`/#story-${scene}`);
     await check('/#about');
     await check('/#level-3');
     await winLevel0(page);
+    await check('/#welcome');
     await check('/#home');
     await check('/#levels');
   });

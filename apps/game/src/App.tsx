@@ -14,6 +14,7 @@ import { StoryScreen } from './StoryScreen';
 import { isOpen, levelOf } from './save';
 import { useSave } from './storage';
 import { TEXTS, TextsContext } from './texts';
+import { WelcomeScreen } from './WelcomeScreen';
 
 export function App() {
   const hash = useHash();
@@ -57,6 +58,8 @@ type Shared = ReturnType<typeof useSave> & { calm: boolean; onSettings: () => vo
 function screenFor(hash: string, { calm, onSettings, ...stored }: Shared) {
   const route = parseRoute(hash);
   switch (route.screen) {
+    case 'welcome':
+      return <WelcomeScreen {...stored} />;
     case 'home':
       return <HomeScreen {...stored} onSettings={onSettings} />;
     case 'story':
