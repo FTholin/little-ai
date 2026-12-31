@@ -121,7 +121,7 @@
 }
 
 /* Beside the robot when the screen is low. */
-@media (max-height: 520px) {
+@media (max-height: 520px), (min-width: 761px) and (max-height: 600px) {
   .challenge main {
     display: grid;
     grid-template: "title question" auto "robot question" minmax(0, 1fr) / 1fr 2fr;

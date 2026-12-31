@@ -347,3 +347,22 @@ for (const [width, height] of [
     await expect(page.getByText('Little AI est heureux !')).toBeHidden();
   });
 }
+
+for (const [width, height] of [
+  [761, 521],
+  [1024, 600],
+  [1248, 540],
+] as const) {
+  test(`the win card stays above the thread in a low window of ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await playTimes(page, /rond/, 10);
+    const card = await page.locator('.card').boundingBox();
+    const thread = await page.locator('.thread').boundingBox();
+    if (!card || !thread) throw new Error('The card or the thread is not displayed');
+    expect(thread.y).toBeGreaterThanOrEqual(card.y + card.height);
+  });
+}

@@ -319,3 +319,41 @@ for (const [width, height] of [
     expect(actions?.y).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
   });
 }
+
+for (const [width, height] of [
+  [761, 521],
+  [1024, 600],
+  [1248, 540],
+  [1366, 650],
+] as const) {
+  test(`nothing covers the score or the buttons in a low window of ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Four commands without a shape yet: the longest list of what is left to try.
+    await open(page, '14');
+    await expect(page.getByText('La lumière s’allume…')).toBeHidden();
+    const apart = async () => {
+      const score = await page.locator('.score').boundingBox();
+      const actions = await page.locator('.acts').boundingBox();
+      const thread = await page.locator('.thread').boundingBox();
+      if (!score || !actions || !thread) throw new Error('A part of the replay is not displayed');
+      expect(actions.y).toBeGreaterThanOrEqual(score.y + score.height);
+      expect(thread.y).toBeGreaterThanOrEqual(actions.y + actions.height);
+    };
+    await apart();
+    for (let i = 0; i < 24; i++) await page.keyboard.press(`Digit${(i % 4) + 1}`);
+    await apart();
+    // Looking at the past adds a button, which must leave the others free.
+    await page
+      .getByRole('button', { name: /^Bille / })
+      .last()
+      .focus();
+    await page.keyboard.press('Home');
+    await expect(command(page, /^Revenir au présent/)).toBeVisible();
+    for (const name of ['J’ai compris', 'Relever le défi']) {
+      await link(page, name).click({ trial: true, timeout: 5000 });
+    }
+  });
+}
