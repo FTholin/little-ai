@@ -28,6 +28,10 @@ describe('gauge', () => {
     expect(gauge([3, -10, 0, 3, -1])).toEqual({ gained: 6, lost: 11 });
   });
 
+  it('forgets everything before the last ten beads', () => {
+    expect(gauge([5, -5, ...Array(9).fill(0), 1])).toEqual({ gained: 1, lost: 0 });
+  });
+
   it('always adds up to the score', () => {
     fc.assert(
       fc.property(points, (game) => {
@@ -46,6 +50,13 @@ describe('win', () => {
 
   it('can come from a single ten-point move', () => {
     expect(movesToWin([0, 0, 10])).toBe(3);
+  });
+
+  it('only counts the points of the last ten beads', () => {
+    // Ten points in all, but never among ten beads in a row.
+    expect(movesToWin([1, 0, ...Array(9).fill(1)])).toBeNull();
+    // The old loss is forgotten at the eleventh bead.
+    expect(movesToWin([-1, ...Array(10).fill(1)])).toBe(11);
   });
 
   it('is kept whatever happens next', () => {

@@ -68,6 +68,22 @@ describe('3D scene', () => {
     }
   });
 
+  it('accepts a first move played before anything was shown, while the 3D was loading', () => {
+    for (const level of LEVELS) {
+      for (const command of level.commands) {
+        const world = createScene({ calm: false });
+        const [move] = playSequence(level, [command]);
+        if (!move) throw new Error('Expected one move.');
+        const step = nextStep(level, openStage(level, level.start), move);
+        world.play(step, 'square', paint);
+        for (let now = 0; now < LONG; now += FRAME) world.update(now);
+        const animated = picture(world.scene);
+        world.show(step.after, paint);
+        expect(animated, `${level.id}/${command}`).toEqual(picture(world.scene));
+      }
+    }
+  });
+
   it('never shows an impossible position', () => {
     for (const level of LEVELS) {
       const { world, play } = openLevel(level);

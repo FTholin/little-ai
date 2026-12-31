@@ -121,6 +121,37 @@ describe('save', () => {
     });
   });
 
+  it('refuses what the game itself never writes', () => {
+    const start = JSON.parse(writeSave(EMPTY_SAVE));
+    const shapes = { leftTile: 'circle', rightTile: 'circle' };
+    const refused = {
+      'two commands with the same shape': { looks: { '3': { shapes, colors: {} } } },
+      'a color that does not exist': {
+        looks: { '3': { shapes: {}, colors: { 'jump/x': 'pink' } } },
+      },
+      'a look without colors': { looks: { '3': { shapes: {} } } },
+      'an empty sentence': { theories: { '0': { forward: '' } } },
+      'a negative count': { challenges: { '1': -1 } },
+      'a level that is not a number': { won: { x1: 10 } },
+      'a level followed by something else': { won: { '1x': 10 } },
+      'commands that are not a list': { game: { level: '0', seed: 7, commands: 'forward' } },
+      'a text instead of a part': { looks: 'x' },
+    };
+    for (const [what, part] of Object.entries(refused)) {
+      expect(importSave(JSON.stringify({ ...start, ...part })), what).toBeNull();
+    }
+  });
+
+  it('accepts the limits of what the game writes', () => {
+    const save = {
+      ...EMPTY_SAVE,
+      theories: { '0': { forward: 'x'.repeat(90) } },
+      challenges: { '1': 0 },
+      game: { level: '0', seed: 0, commands: [] },
+    };
+    expect(importSave(writeSave(save))).toEqual(save);
+  });
+
   it('imports a file only when all of it is valid', () => {
     const save = withGame(EMPTY_SAVE, 7, play(forward(10)));
     const valid = JSON.parse(writeSave(save));
