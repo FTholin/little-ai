@@ -4,7 +4,8 @@ import { addressOf, parseRoute } from '../src/route';
 
 describe('addresses', () => {
   it('leads each address to its screen', () => {
-    expect(parseRoute('')).toEqual({ screen: 'home' });
+    expect(parseRoute('')).toEqual({ screen: 'welcome' });
+    expect(parseRoute(addressOf.welcome)).toEqual({ screen: 'welcome' });
     expect(parseRoute(addressOf.home)).toEqual({ screen: 'home' });
     expect(parseRoute(addressOf.levels)).toEqual({ screen: 'levels' });
     expect(parseRoute(addressOf.about)).toEqual({ screen: 'about' });
