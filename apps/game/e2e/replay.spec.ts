@@ -169,6 +169,42 @@ test('a move is animated, not only shown once it is over', async ({ page }) => {
   await expect.poll(pictures, { timeout: 3000 }).toBeGreaterThan(before + 6);
 });
 
+test('moves played while the 3D is loading are kept, and the 3D then follows', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  let load = () => {};
+  const asked = new Promise<void>((resolve) => {
+    load = resolve;
+  });
+  await page.route(/replay3d/, async (route) => {
+    await asked;
+    await route.continue();
+  });
+  // In a room, the first move can show a cell that the 3D has never drawn.
+  // Some browsers wait for the 3D before they call a page loaded: the light turns on afterwards.
+  await page.addInitScript(() => {
+    const won = Object.fromEntries(Array.from({ length: 12 }, (_, id) => [id, 30]));
+    const kept = { won, looks: {}, game: null, sound: false };
+    localStorage.setItem('little-ai', JSON.stringify({ version: 1, ...kept }));
+  });
+  await page.goto('/#level-11');
+  await expect(page.locator('h1')).toBeVisible();
+  await page.evaluate(() => {
+    window.location.hash = '#replay-11';
+  });
+  await expect(told(page)).toBeVisible();
+  for (const key of ['Digit1', 'Digit3', 'Digit2']) await page.keyboard.press(key);
+  const text = (await told(page).textContent()) ?? '';
+  load();
+  // Without 3D on the machine, the drawing takes over.
+  const canvas = page.locator('.world canvas');
+  await expect(canvas.or(page.locator('.world svg')).first()).toBeVisible();
+  await expect(told(page)).toHaveText(text);
+  await page.keyboard.press('Digit2');
+  await expect(told(page)).not.toHaveText(text);
+  expect(errors).toEqual([]);
+});
+
 test('without 3D, a drawing shows the world and nothing is blocked', async ({ page }) => {
   await without3d(page);
   await open(page, '0');
