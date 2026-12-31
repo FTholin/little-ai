@@ -83,6 +83,8 @@ export type StepEvent =
   | 'passFlat'
   | 'advance'
   | 'bump'
+  | 'feelFree'
+  | 'feelWall'
   | 'turnLeft'
   | 'turnRight';
 
@@ -102,7 +104,7 @@ export interface PathStep extends AnyStep<PathStage> {
 }
 
 export interface RoomStep extends AnyStep<RoomStage> {
-  readonly gesture: 'advance' | 'bump' | 'rotateLeft' | 'rotateRight';
+  readonly gesture: 'advance' | 'bump' | 'feel' | 'rotateLeft' | 'rotateRight';
 }
 
 export type Step = PathStep | RoomStep;

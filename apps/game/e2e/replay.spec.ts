@@ -6,7 +6,7 @@ const world = (page: Page) => page.getByRole('img', { name: 'Le robot et son mon
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
 const command = (page: Page, name: RegExp) => page.getByRole('button', { name });
 
-/** A browser where levels 0 to 12 have already been won. */
+/** A browser where levels 0 to 14 have already been won. */
 async function open(page: Page, id: string) {
   await page.addInitScript(() => {
     if (localStorage.getItem('little-ai')) return;
@@ -24,6 +24,8 @@ async function open(page: Page, id: string) {
       10: 23,
       11: 9,
       12: 10,
+      13: 7,
+      14: 7,
     };
     localStorage.setItem(
       'little-ai',
@@ -105,9 +107,9 @@ test('the back button turns the light off and keeps the game', async ({ page }) 
 
 test('the replay can be used with the keyboard only', async ({ page }) => {
   // The last level so far leads back to the map.
-  await open(page, '12');
-  for (const key of ['Digit1', 'Digit2', 'Digit3']) await page.keyboard.press(key);
-  await expect(told(page)).toContainText(/^Il (avance|fait)/);
+  await open(page, '14');
+  for (const key of ['Digit1', 'Digit2', 'Digit3', 'Digit4']) await page.keyboard.press(key);
+  await expect(told(page)).toContainText(/^Il (avance|fait|touche)/);
   await page.getByRole('region', { name: 'Explication' }).focus();
   await link(page, 'J’ai compris').focus();
   await page.keyboard.press('Enter');

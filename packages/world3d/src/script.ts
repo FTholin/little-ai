@@ -13,6 +13,8 @@ import {
   level10,
   level11,
   level12,
+  level13,
+  level14,
 } from '@game/levels';
 import type {
   Move,
@@ -284,13 +286,9 @@ const room = (width: number, height: number) => ({
     robot: state,
     known: [{ x: state.x, y: state.y, wall: false, met: null }],
   }),
-  step(
-    play: Play<typeof level11.start, (typeof level11.commands)[number], string>,
-    stage: RoomStage,
-    move: Move,
-  ): RoomPart {
+  step(play: Play<typeof level11.start, string, string>, stage: RoomStage, move: Move): RoomPart {
     const { command, result, state, stateBefore } = play;
-    if (command !== 'forward') {
+    if (command === 'turnLeft' || command === 'turnRight') {
       const gesture = command === 'turnLeft' ? 'rotateLeft' : 'rotateRight';
       return { event: command, gesture, after: { ...stage, robot: state } };
     }
@@ -300,9 +298,11 @@ const room = (width: number, height: number) => ({
     const isAhead = (spot: Spot) => spot.x === x && spot.y === y;
     const others = stage.known.filter((spot) => !isAhead(spot));
     const met = stage.known.find(isAhead)?.met ?? null;
+    const gesture = wall ? 'bump' : 'advance';
     return {
-      event: wall ? 'bump' : 'advance',
-      gesture: wall ? 'bump' : 'advance',
+      ...(command === 'forward'
+        ? { event: gesture, gesture }
+        : { event: wall ? 'feelWall' : 'feelFree', gesture: 'feel' }),
       before: { ...stage, known: [...others, { x, y, wall, met }] },
       after: { ...stage, robot: state, known: [...others, { x, y, wall, met: move }] },
     };
@@ -326,6 +326,8 @@ const SCRIPTS: Readonly<Record<string, AnyScript>> = Object.fromEntries([
   script(level10, carousel),
   script(level11, room(4, 4)),
   script(level12, room(3, 4)),
+  script(level13, room(5, 5)),
+  script(level14, room(5, 5)),
 ]);
 
 /** Ties a script to its level. The types are checked here, then forgotten as in `LEVELS`. */

@@ -1,5 +1,6 @@
 export type Heading = 'up' | 'right' | 'down' | 'left';
 export type RoomCommand = 'turnLeft' | 'forward' | 'turnRight';
+export type SensingCommand = RoomCommand | 'touchFront';
 /** `free` and `wall` tell what was in front of the robot. */
 export type RoomResult = 'free' | 'wall' | 'turned';
 
@@ -52,3 +53,14 @@ export function closedRoom(map: readonly string[], points: Points) {
     },
   };
 }
+
+/** Adds a command that tells what is in front of the robot, without moving it. */
+export const withFrontSensor = (room: ReturnType<typeof closedRoom>) => ({
+  ...room,
+  commands: [...room.commands, 'touchFront'] as const,
+  play(state: RoomState, command: SensingCommand) {
+    if (command !== 'touchFront') return room.play(state, command);
+    const { result } = room.play(state, 'forward');
+    return { state, result, points: 0 };
+  },
+});
