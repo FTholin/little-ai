@@ -349,11 +349,16 @@ for (const [width, height] of [
 }
 
 for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+  [667, 375],
+  [740, 360],
+  [844, 390],
   [761, 521],
   [1024, 600],
   [1248, 540],
 ] as const) {
-  test(`the win card stays above the thread in a low window of ${width} by ${height}`, async ({
+  test(`the win card stays between the header and the thread in a window of ${width} by ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -362,7 +367,9 @@ for (const [width, height] of [
     await playTimes(page, /rond/, 10);
     const card = await page.locator('.card').boundingBox();
     const thread = await page.locator('.thread').boundingBox();
-    if (!card || !thread) throw new Error('The card or the thread is not displayed');
+    const header = await page.getByRole('banner').boundingBox();
+    if (!card || !thread || !header) throw new Error('A part of the level is not displayed');
+    expect(card.y).toBeGreaterThanOrEqual(header.y + header.height);
     expect(thread.y).toBeGreaterThanOrEqual(card.y + card.height);
   });
 }

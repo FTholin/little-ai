@@ -321,12 +321,17 @@ for (const [width, height] of [
 }
 
 for (const [width, height] of [
+  [360, 640],
+  [390, 844],
+  [667, 375],
+  [740, 360],
+  [844, 390],
   [761, 521],
   [1024, 600],
   [1248, 540],
   [1366, 650],
 ] as const) {
-  test(`nothing covers the score or the buttons in a low window of ${width} by ${height}`, async ({
+  test(`nothing covers the score or the buttons in a window of ${width} by ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -335,11 +340,14 @@ for (const [width, height] of [
     await open(page, '14');
     await expect(page.getByText('La lumière s’allume…')).toBeHidden();
     const apart = async () => {
-      const score = await page.locator('.score').boundingBox();
+      // A phone has no room for the score: the buttons then come after the header.
+      const score = page.locator('.score');
+      const above = (await score.isVisible()) ? score : page.getByRole('banner');
+      const top = await above.boundingBox();
       const actions = await page.locator('.acts').boundingBox();
       const thread = await page.locator('.thread').boundingBox();
-      if (!score || !actions || !thread) throw new Error('A part of the replay is not displayed');
-      expect(actions.y).toBeGreaterThanOrEqual(score.y + score.height);
+      if (!top || !actions || !thread) throw new Error('A part of the replay is not displayed');
+      expect(actions.y).toBeGreaterThanOrEqual(top.y + top.height);
       expect(thread.y).toBeGreaterThanOrEqual(actions.y + actions.height);
     };
     await apart();
