@@ -4,10 +4,11 @@ import room from './pictures/room.webp';
 import { Robot } from './Robot';
 import { addressOf } from './route';
 import type { Save } from './save';
-import { texts } from './texts';
+import { useTexts } from './texts';
 
 /** The presentation of the game, for someone who has never heard of it. */
 export function WelcomeScreen({ save, kept }: { save: Save; kept: boolean }) {
+  const texts = useTexts();
   const { welcome } = texts;
   const level = save.game?.level;
   // A new player goes straight to the story, and a returning one to their game.

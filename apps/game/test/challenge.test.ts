@@ -1,10 +1,11 @@
 import { hasChallenge, interactionsOf, questionsOf } from '@game/engine';
 import { LEVELS } from '@game/levels';
 import * as fc from 'fast-check';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { LANGUAGES } from '../src/language';
 import { COLORS, colorOf, distinctLook, interactionOf, startingLook } from '../src/look';
 import { HINT_COUNT } from '../src/save';
-import { texts } from '../src/texts';
+import { TEXTS } from '../src/texts';
 
 const nameOf = (command: string) => `[${command}]`;
 
@@ -40,16 +41,19 @@ it('keeps the look of the player when nothing can be confused', () => {
   expect(distinctLook(level, look)).toBe(look);
 });
 
-it.each(LEVELS)('has every text of level $id', (level) => {
-  const real = texts.theory.real[level.id] ?? {};
-  expect(Object.keys(real).sort()).toEqual([...level.commands].sort());
-  const hints = texts.help.levels[level.id]?.(nameOf);
-  // Level 0 stays very short: only the theory.
-  expect(hints?.length).toBe(level.id === '0' ? undefined : HINT_COUNT);
-  expect(level.id in texts.challenge.whyPredict).toBe(hasChallenge(level));
-  for (const question of questionsOf(level)) {
-    if (question.kind === 'plan' && hasChallenge(level)) {
-      expect(texts.challenge.whyPlan[level.id]?.(nameOf, question.answer)).toBeTruthy();
+describe.each(LANGUAGES)('in "%s"', (language) => {
+  const texts = TEXTS[language];
+  it.each(LEVELS)('has every text of level $id', (level) => {
+    const real = texts.theory.real[level.id] ?? {};
+    expect(Object.keys(real).sort()).toEqual([...level.commands].sort());
+    const hints = texts.help.levels[level.id]?.(nameOf);
+    // Level 0 stays very short: only the theory.
+    expect(hints?.length).toBe(level.id === '0' ? undefined : HINT_COUNT);
+    expect(level.id in texts.challenge.whyPredict).toBe(hasChallenge(level));
+    for (const question of questionsOf(level)) {
+      if (question.kind === 'plan' && hasChallenge(level)) {
+        expect(texts.challenge.whyPlan[level.id]?.(nameOf, question.answer)).toBeTruthy();
+      }
     }
-  }
+  });
 });

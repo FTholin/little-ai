@@ -2,7 +2,7 @@
 
 A web game about learning a world you cannot see. It is a new version of [Olivier Georgeon's iOS app](https://github.com/OlivierGeorgeon/IOS-AImergence).
 
-The project is just starting: levels 0 to 14 can be played, their hidden world can be seen in 3D after a win, and the progress is saved in the browser. Hints, the player's own theory and a short prediction challenge help understand each world. A pause menu, settings and help are always at hand. The game is in French first.
+The project is just starting: levels 0 to 14 can be played, their hidden world can be seen in 3D after a win, and the progress is saved in the browser. Hints, the player's own theory and a short prediction challenge help understand each world. A pause menu, settings and help are always at hand. The site opens on a page that presents the game to new visitors. The game is in French and English: it follows the browser, and the language can be changed in the settings.
 
 ## Getting started
 

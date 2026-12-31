@@ -1,8 +1,9 @@
 import type { Color, Game, Level, Shape } from '@game/engine';
 import { LEVELS } from '@game/levels';
+import { isLanguage, type Language } from './language';
 import { COLORS, type Look, shapesOf } from './look';
 
-const VERSION = 3;
+const VERSION = 4;
 export const THEORY_LENGTH = 90;
 /** Moves to play before the next hint can be opened. */
 export const HINT_WAIT = 3;
@@ -27,6 +28,8 @@ export interface Save {
   readonly volume: number;
   /** Fewer animations. `null` until the player chooses: the system setting then decides. */
   readonly calm: boolean | null;
+  /** `null` until the player chooses: the browser then decides. */
+  readonly language: Language | null;
   /** What the player thinks each command does, by level. Empty when they chose not to answer. */
   readonly theories: Readonly<Record<string, Theory>>;
   /** Hints opened, by level. */
@@ -51,17 +54,19 @@ export const EMPTY_SAVE: Save = {
   sound: true,
   volume: 7,
   calm: null,
+  language: null,
   theories: {},
   hints: {},
   challenges: {},
 };
 
 /** Forgets the progress. The settings are not part of it. */
-export const withoutProgress = ({ sound, volume, calm }: Save): Save => ({
+export const withoutProgress = ({ sound, volume, calm, language }: Save): Save => ({
   ...EMPTY_SAVE,
   sound,
   volume,
   calm,
+  language,
 });
 
 export const levelOf = (id: string) => LEVELS.find((level) => level.id === id);
@@ -130,6 +135,7 @@ export function readSave(text: string | null): Save | null {
     sound: data.sound !== false,
     volume: isCount(data.volume, MAX_VOLUME) && data.volume > 0 ? data.volume : EMPTY_SAVE.volume,
     calm: typeof data.calm === 'boolean' ? data.calm : null,
+    language: isLanguage(data.language) ? data.language : null,
     theories: byLevel(data.theories, readTheory),
     hints: byLevel(data.hints, readHints),
     challenges: byLevel(data.challenges, (_, right) =>
@@ -138,13 +144,21 @@ export function readSave(text: string | null): Save | null {
   };
 }
 
-/** Version 1 had no theories, hints or challenges. Version 2 had no volume or animation setting. */
+/**
+ * What each version added, with the value that older saves get. Version 2 added the theories,
+ * hints and challenges, version 3 the volume and the animation setting, version 4 the language.
+ */
+const ADDED: readonly (readonly [version: number, parts: Partial<Save>])[] = [
+  [2, { theories: {}, hints: {}, challenges: {} }],
+  [3, { volume: EMPTY_SAVE.volume, calm: EMPTY_SAVE.calm }],
+  [4, { language: EMPTY_SAVE.language }],
+];
+
 function upgrade(data: unknown): unknown {
   const { version } = record(data);
-  if (version !== 1 && version !== 2) return data;
-  const { volume, calm } = EMPTY_SAVE;
-  const added = version === 1 ? { theories: {}, hints: {}, challenges: {} } : {};
-  return { ...added, volume, calm, ...record(data), version: VERSION };
+  if (!isCount(version, VERSION - 1) || version === 0) return data;
+  const missing = ADDED.filter(([since]) => since > version).map(([, parts]) => parts);
+  return { ...Object.assign({}, ...missing), ...record(data), version: VERSION };
 }
 
 /** Reads one part of the save level by level, without the damaged ones. */

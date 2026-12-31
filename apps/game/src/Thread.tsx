@@ -10,7 +10,7 @@ import {
 import { colorOf, type Look } from './look';
 import { BeadPicture } from './Pictures';
 import { usePress } from './press';
-import { signed, texts } from './texts';
+import { signed, useTexts } from './texts';
 
 type Move = Game['moves'][number];
 
@@ -29,6 +29,7 @@ interface Props {
 }
 
 export function Thread({ game, look, suggested, calm, onReplay, onEdit }: Props) {
+  const texts = useTexts();
   const { level, moves } = game;
   const first = Math.max(0, moves.length - level.threadLength);
   const scroller = useRef<HTMLDivElement>(null);
@@ -191,6 +192,7 @@ interface BeadProps {
 
 function Bead(props: BeadProps) {
   const { index, move, game, look, last, suggested, tabbable, onFocus, onReplay, onEdit } = props;
+  const texts = useTexts();
   const press = usePress(onReplay, onEdit);
   const shape = look.shapes[move.command];
   const color = colorOf(game.level, look, move);

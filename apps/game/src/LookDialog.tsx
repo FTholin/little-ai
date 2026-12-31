@@ -3,7 +3,7 @@ import { Dialog } from './Dialog';
 import { COLORS, colorOf, interactionOf, type Look, shapesOf } from './look';
 import { reactionOf } from './mood';
 import { BeadPicture } from './Pictures';
-import { texts } from './texts';
+import { useTexts } from './texts';
 
 type Move = Game['moves'][number];
 
@@ -20,6 +20,7 @@ interface Props {
 }
 
 export function LookDialog({ game, look, target, onShape, onColor, onClose }: Props) {
+  const texts = useTexts();
   const everything = !target.command && !target.move;
   const commands = everything ? game.commands : target.command ? [target.command] : [];
   // One line per interaction met so far, in the order they were discovered.
@@ -39,7 +40,7 @@ export function LookDialog({ game, look, target, onShape, onColor, onClose }: Pr
             <button
               key={shape}
               type="button"
-              aria-label={`${texts.shapeOf(nameOf(command))} : ${texts.shape(shape)}`}
+              aria-label={texts.labelled(texts.shapeOf(nameOf(command)), texts.shape(shape))}
               aria-pressed={look.shapes[command] === shape}
               onClick={() => onShape(command, shape)}
             >
@@ -51,18 +52,16 @@ export function LookDialog({ game, look, target, onShape, onColor, onClose }: Pr
       {(everything || interactions.length > 0) && <h3>{texts.lookColors}</h3>}
       {everything && met.length === 0 && <p>{texts.lookEmpty}</p>}
       {interactions.map((move) => {
-        const reaction = reactionOf(game.level, move);
+        const reaction = reactionOf(texts, game.level, move);
         const name = nameOf(move.command);
         return (
           <fieldset key={interactionOf(move)}>
-            <legend>
-              {name} : {reaction}
-            </legend>
+            <legend>{texts.labelled(name, reaction)}</legend>
             {COLORS.map((color) => (
               <button
                 key={color}
                 type="button"
-                aria-label={`${texts.colorOf(name, reaction)} : ${texts.color[color]}`}
+                aria-label={texts.labelled(texts.colorOf(name, reaction), texts.color[color])}
                 aria-pressed={colorOf(game.level, look, move) === color}
                 onClick={() => onColor(move, color)}
               >

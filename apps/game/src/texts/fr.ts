@@ -1,7 +1,7 @@
 import type { Color, Shape } from '@game/engine';
 import type { StepEvent } from '@game/world3d';
 
-type NameOf = (command: string) => string;
+export type NameOf = (command: string) => string;
 
 const SHAPES: Record<Shape, string> = {
   circle: 'rond',
@@ -15,8 +15,8 @@ const SHAPES: Record<Shape, string> = {
   'trapezoid-right': 'trapèze droit',
 };
 
-/** Every text the player reads, in French first. */
-export const texts = {
+/** Every text the player reads. The other languages follow the same plan: see `Texts`. */
+export const fr = {
   level: (id: string) => `Niveau ${id}`,
   menu: 'Menu',
   home: 'Accueil',
@@ -101,6 +101,7 @@ export const texts = {
     volume: 'Volume',
     volumeValue: (percent: number) => `${percent}\u00a0%`,
     calm: 'Moins d’animations',
+    language: 'Langue',
     progress: 'Ma progression',
   },
   /** Instructions that the player can read again. They never tell what a command does. */
@@ -534,6 +535,7 @@ export const texts = {
   stay: 'Continuer ici',
   lookHelp:
     'Donne des formes et des couleurs pour t’y retrouver. Une forme déjà prise est échangée.',
+  labelled: (label: string, value: string) => `${label} : ${value}`,
   lookEmpty: 'Joue une commande pour pouvoir colorer ses billes.',
   lookShapes: 'Formes des commandes',
   lookColors: 'Couleurs des billes',
@@ -552,7 +554,4 @@ export const texts = {
   },
 };
 
-export const signed = (points: number) =>
-  points > 0 ? `+${points}` : points < 0 ? `−${-points}` : '0';
-
-export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export type Texts = typeof fr;

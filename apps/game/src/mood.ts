@@ -1,5 +1,5 @@
 import { type Game, interactionsOf, type Level } from '@game/engine';
-import { texts } from './texts';
+import type { Texts } from './texts';
 
 export type Mood = 'pleasant' | 'neutral' | 'unpleasant';
 
@@ -13,7 +13,7 @@ export const moodOf = (points: number): Mood =>
  * Two results worth the same mood get different words. Without them, a level to be named would
  * give no clue at all when the robot touches a good or a bad side, both worth zero.
  */
-export function reactionOf(level: Level, { result, points }: Move): string {
+export function reactionOf(texts: Texts, level: Level, { result, points }: Move): string {
   const mood = moodOf(points);
   const alike = interactionsOf(level).filter((move) => moodOf(move.points) === mood);
   const results = [...new Set(alike.map((move) => move.result))];
