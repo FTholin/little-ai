@@ -181,7 +181,7 @@ test('moves played while the 3D is loading are kept, and the 3D then follows', a
   // In a room, the first move can show a cell that the 3D has never drawn.
   // Some browsers wait for the 3D before they call a page loaded: the light turns on afterwards.
   await page.addInitScript(() => {
-    const won = Object.fromEntries(Array.from({ length: 11 }, (_, id) => [id, 30]));
+    const won = Object.fromEntries(Array.from({ length: 12 }, (_, id) => [id, 30]));
     const kept = { won, looks: {}, game: null, sound: false };
     localStorage.setItem('little-ai', JSON.stringify({ version: 1, ...kept }));
   });
